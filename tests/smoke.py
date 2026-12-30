@@ -1,5 +1,5 @@
 """CAD viewer at phone size. Serve the repo folder, then:  python tests/smoke.py [url] [folder for pictures]"""
-import os,sys
+import os,struct,sys
 from playwright.sync_api import sync_playwright
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8771/'
 OUT=sys.argv[2] if len(sys.argv)>2 else ''
@@ -19,9 +19,22 @@ with sync_playwright() as p:
         pg.set_input_files('#file',os.path.join(HERE,f));pg.wait_for_function("n=>document.querySelector('#fname').textContent===n&&document.querySelector('#msg').hidden",arg=f);pg.click('#tab-measure')
         v=pg.wait_for_timeout(300) or tap(-32.3,17.3,4);ok(f+' hole',v.startswith('⌀ 6.50 mm'),v);v=tap(27.7,17.3,4);ok(f+' center to center',v.startswith('60.00 mm'),v)
         if 'step' in f:shot('cad-measure')
+    # turning over is remembered, and does not mirror the part
+    zs="(()=>{const p=cadTest.state().parts,b=p.at(-1).geo;return [p.length,p[0].name,[...b.attributes.position.array.slice(0,3)].map(v=>+v.toFixed(2))]})()"
+    one=pg.evaluate(zs);pg.click('#over');two=pg.evaluate(zs);ok('turn over',two[2]==[-one[2][0],one[2][1],-one[2][2]] or all(abs(x-y)<.02 for x,y in zip(two[2],(-one[2][0],one[2][1],-one[2][2]))),(one,two))
+    reopen=lambda:(pg.click('#demo') if pg.click('#tab-files') is None else 0,pg.set_input_files('#file',[]),pg.set_input_files('#file',os.path.join(HERE,'plate.stl')),pg.wait_for_function("document.querySelector('#fname').textContent==='plate.stl'&&document.querySelector('#msg').hidden"))
+    reopen();ok('turn is remembered',pg.evaluate(zs)==two,(pg.evaluate(zs),two));pg.click('#over');reopen();ok('turning back is remembered',pg.evaluate(zs)==one)
     pg.click('#tab-info');ok('size','80.00 mm' in pg.inner_text('#facts') and 'no gaps' in pg.inner_text('#facts'),pg.inner_text('#facts'));shot('cad-info')
     with pg.expect_download() as d:pg.click('#stl')
     ok('saves an STL',os.path.getsize(d.value.path())==84+50*3064)
+    # separate files saved on the same spot are put together, can go back, and stay in recent work as a group
+    def block(w,h):
+        q=[(x*w/2,y*w/2,z*h) for z in(0,1) for x,y in((-1,-1),(1,-1),(1,1),(-1,1))];f=[(0,2,1),(0,3,2),(4,5,6),(4,6,7)]+[t for i in range(4) for t in((i,(i+1)%4,4+(i+1)%4),(i,4+(i+1)%4,4+i))]
+        return struct.pack('<80xI',len(f))+b''.join(struct.pack('<12fH',0,0,0,*q[a],*q[b],*q[c],0) for a,b,c in f)
+    low=lambda:pg.evaluate("cadTest.state().parts.map(p=>[p.name,+p.geo.boundingBox.min.z.toFixed(2)])");done=lambda:pg.wait_for_function("document.querySelector('#fname').textContent==='kit (2 files)'&&document.querySelector('#msg').hidden")
+    pg.set_input_files('#file',[dict(name='kit-lid.stl',mimeType='model/stl',buffer=block(40,3)),dict(name='kit-body.stl',mimeType='model/stl',buffer=block(40,20))]);done()
+    ok('puts files together',low()==[['kit-lid',20],['kit-body',0]],low());pg.click('#tab-parts');pg.click('#asm');pg.wait_for_timeout(500);ok('goes back to as saved',low()==[['kit-lid',0],['kit-body',0]],low())
+    pg.reload();pg.wait_for_function("window.cadTest");pg.click('#rlist span >> text="kit (2 files)"');done();shot('recent');ok('group reopens from recent work',sorted(low())==[['kit-body',0],['kit-lid',20]],low());ok('group is one line',pg.locator('#rlist span >> text=kit-lid').count()==0)
     # offline, after the saved copy is ready
     pg.goto(URL);pg.evaluate('navigator.serviceWorker.ready.then(()=>1)');pg.wait_for_timeout(1500);pg.reload();pg.wait_for_timeout(1500)
     step=lambda:(pg.set_input_files('#file',os.path.join(HERE,'plate-and-pin.step')),pg.wait_for_function("document.querySelector('#fname').textContent==='plate-and-pin.step'&&document.querySelector('#msg').hidden"))

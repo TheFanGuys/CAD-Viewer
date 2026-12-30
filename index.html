@@ -44,17 +44,17 @@ button:disabled{opacity:.45;cursor:default}
 #msg progress{width:100%;height:10px;margin-top:12px;accent-color:var(--blue)}
 #msg button{margin-top:12px}
 #hint{position:absolute;left:12px;right:112px;top:12px;color:#fff;font-size:15px;text-shadow:0 1px 3px #0008;pointer-events:none;margin:0}
-#fit{position:absolute;right:12px;bottom:12px}
+#fit{position:absolute;right:12px;bottom:12px}#over{position:absolute;left:12px;bottom:12px}
 #stage.drop{outline:4px dashed var(--mark);outline-offset:-10px}
 </style>
 <main id="stage"><svg id="marks" aria-hidden="true"></svg><p id="hint" aria-live="polite"></p>
-<button id="fit">Fit</button><div id="msg" role="status" hidden><span id="msgt"></span><progress id="bar" max="1" hidden></progress><button id="msgx" hidden>OK</button></div></main>
+<button id="over">Turn over</button><button id="fit">Fit</button><div id="msg" role="status" hidden><span id="msgt"></span><progress id="bar" max="1" hidden></progress><button id="msgx" hidden>OK</button></div></main>
 
 <style>
 #sheet{grid-area:sheet;background:#fff;padding:14px 16px;max-height:42dvh;overflow-y:auto;overscroll-behavior:contain}
 #sheet section>*{margin:0 0 12px}#sheet section>:last-child{margin-bottom:0}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.seg button{padding:0 4px;font-size:15px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.seg button{padding:0 4px;font-size:15px}#dirs{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}
 .lab{font-size:14px;color:var(--soft);margin-bottom:4px!important}
 .big{font-size:30px;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
 .sub{color:var(--soft);font-size:15px}
@@ -62,7 +62,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--blue);margin:0}
 input[type=text],select{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:#fff;font-size:16px}
 ul{list-style:none;padding:0}li{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:4px 0}
 li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;text-align:left;padding:0 4px;font-weight:500}
-li.pick .n{font-weight:700;color:var(--blue)}li i{width:16px;height:16px;border-radius:4px;flex:none;border:1px solid #0003}
+li .n span,li .n small{display:block;overflow:hidden;text-overflow:ellipsis}li .n small{font-size:13px;color:var(--soft);font-weight:400}li.pick .n{font-weight:700;color:var(--blue)}li i{width:16px;height:16px;border-radius:4px;flex:none;border:1px solid #0003}
 li button.s{padding:0 10px;font-size:14px}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px}dt{color:var(--soft)}dd{margin:0;text-align:right;font-weight:600}
 #tabs{grid-area:tabs;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--deep);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -72,8 +72,8 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px}dt{color:v
 </style>
 <div id="sheet">
 <section data-p="files"><div class="row"><button id="pick" class="on">Choose a file</button><button id="add">Add to this model</button></div>
-<p class="sub">Opens STEP, IGES, STL, 3MF, OBJ, PLY and GLB. Files stay on this device.</p>
-<div id="recent" hidden><p class="lab">Opened before</p><ul id="rlist"></ul></div>
+<p class="sub">Opens STEP, IGES, STL, 3MF, OBJ, PLY and GLB. Pick several at once and it puts them together.</p>
+<div id="recent" hidden><p class="lab">Recent work</p><ul id="rlist"></ul><p class="sub">Saved only in this browser on this device. Keep your originals.</p></div>
 <button id="demo">Open the sample part</button></section>
 <section data-p="view" hidden><p class="lab">Look from</p><div class="seg" id="dirs"></div>
 <p class="lab">Show as</p><div class="seg" id="modes"></div>
@@ -83,7 +83,7 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px}dt{color:v
 <div class="row"><button id="undo" disabled>Undo last</button><button id="clear" disabled>Clear all</button></div></section>
 <section data-p="cut" hidden><div class="seg" id="axes"><button data-a="" class="on">No cut</button><button data-a="x">Side</button><button data-a="y">Front</button><button data-a="z">Top</button></div>
 <div id="cutc" hidden><label class="lab" for="cpos">Cut position: <b id="cval"></b></label><input type="range" id="cpos" min="0" max="1000" value="500"><button id="flip">Flip side</button></div></section>
-<section data-p="parts" hidden><div class="row"><button id="all">Show all</button><span class="sub" id="pcount"></span></div>
+<section data-p="parts" hidden><div id="fitrow" hidden><button id="asm" class="on">Put parts together</button><p class="sub" style="margin:6px 0 0">A best guess from the shapes. Check it before you trust it.</p></div><div class="row"><button id="all">Show all</button><span class="sub" id="pcount"></span></div>
 <div id="expl"><label class="lab" for="ex">Pull parts apart</label><input type="range" id="ex" min="0" max="200" value="0"></div><ul id="plist"></ul></section>
 <section data-p="info" hidden><dl id="facts"></dl>
 <div><label class="lab" for="mat">Material, for weight</label><br><select id="mat"></select></div>
@@ -171,7 +171,7 @@ function style(){
   }
   cap.visible=!!cutAxis&&mode!=='xray'&&mode!=='wire';redraw()}
 function measureBox(){box.makeEmpty();for(const p of parts)box.union(p.geo.boundingBox);if(box.isEmpty())box.set(V(-1,-1,-1),V(1,1,1));box.getCenter(center);radius=Math.max(box.getSize(V()).length()/2,.001)}
-function explode(){const k=$('ex').value/100;for(const p of parts)p.mesh.position.copy(p.geo.boundingBox.getCenter(V()).sub(center).multiplyScalar(k));root.updateMatrixWorld(true);clearMarks();setCut();redraw()}
+function explode(){const k=$('ex').value/100,us=pieces();for(const u of us)for(const p of u.parts)p.mesh.position.copy((us.length>1?u.box:p.geo.boundingBox).getCenter(V()).sub(center).multiplyScalar(k));root.updateMatrixWorld(true);clearMarks();setCut();redraw()}
 function shown(){const b=new T.Box3();root.updateMatrixWorld(true);for(const p of parts)if(p.show)b.union(p.geo.boundingBox.clone().translate(p.mesh.position));return b.isEmpty()?box.clone():b}
 function setCut(){
   $('cutc').hidden=!cutAxis;for(const b of $('axes').children)b.classList.toggle('on',b.dataset.a===cutAxis);
@@ -198,7 +198,7 @@ function stepFly(n){
   if(d.length()<.05)d.set(0,-.05,.1);
   cam.position.copy(ctl.target).addScaledVector(d.normalize(),L);
   ortho.zoom=T.MathUtils.lerp(fly.z0,fly.z1,e);ortho.updateProjectionMatrix();if(k>=1)fly=null;ctl.update();dirty=true}
-const views={Front:V(0,-1,0),Back:V(0,1,0),Left:V(-1,0,0),Right:V(1,0,0),Top:V(0,-.0008,1),Bottom:V(0,-.0008,-1),Corner:V(.75,-1,.7)};
+const views={Front:V(0,-1,0),Back:V(0,1,0),Left:V(-1,0,0),Right:V(1,0,0),Top:V(0,-.0008,1),Bottom:V(0,.0008,-1),Corner:V(.75,-1,.7)};
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h);persp.aspect=w/h;persp.updateProjectionMatrix();ortho.left=-w/h;ortho.right=w/h;ortho.updateProjectionMatrix();redraw()}
 const sized=new ResizeObserver(resize);sized.observe(stage);
 
@@ -383,23 +383,70 @@ async function parse(name,buf){
 let busy=false;
 async function openFiles(list,add){
   if(busy)return;busy=true;let got=[],free=false,bad='';
-  try{for(const f of list)try{const buf=f.buf||await f.arrayBuffer();const keep=buf.slice(0);const[m,s]=await parse(f.name,buf);if(!m.length)throw new Error('There is no solid 3D shape in this file.');got.push(...m);free||=!!s;remember(f.name,keep)}catch(e){bad=f.name+': '+(e?.message||'could not be read.')}
-    if(got.length){say('Drawing…',{bar:-1});await paint();load(got,add?fileName+' and more':list.length>1?list.length+' files':list[0].name,free||(add&&canScale),add)}
+  try{for(const f of list)try{const buf=f.buf||await f.arrayBuffer();const keep=buf.slice(0);const[m,s]=await parse(f.name,buf);if(!m.length)throw new Error('There is no solid 3D shape in this file.');got.push(...m);
+      // Files with no part names or colors: use the file's name, and one color for the whole file.
+      const stem=f.name.replace(/\.[^.]+$/,''),plainName=n=>!n||/^Open CASCADE STEP translator/i.test(n)||n===f.name,tone=colors[((add?new Set(parts.map(p=>p.file)).size:0)+list.indexOf(f))%colors.length],bare=m.every(q=>!q.color);
+      m.forEach((q,i)=>{if(plainName(q.name))q.name=m.length>1?stem+' '+(i+1):stem;if(bare)q.color=tone;q.file=f.name});free||=!!s;remember(f.name,keep)}catch(e){bad=f.name+': '+(e?.message||'could not be read.')}
+    if(got.length){if(!add&&list.length>1&&!bad)rememberSet(list);say('Drawing…',{bar:-1});await paint();load(got,add?fileName+' and more':list.length>1?setName(list):list[0].name,free||(add&&canScale),add)}
   }catch(e){bad=e.message}finally{busy=false}
   say(bad,{ok:true})}
 function load(list,name,free,add){
   if(!add){clearModel();cutAxis='';scaled=false}
-  $('ex').value=0;list.forEach(m=>addPart(m.name,m.geo,m.color||colors[parts.length%colors.length],m.faces));
+  $('ex').value=0;list.forEach(m=>{addPart(m.name,m.geo,m.color||colors[parts.length%colors.length],m.faces);parts.at(-1).file=m.file||name});
+  if(!add)turned.identity();undoFit=null;
   for(const p of parts)p.mesh.position.set(0,0,0);
-  fileName=name;canScale=free;measureBox();clearMarks();setCut();$('fname').textContent=name;listParts();facts();fit(views.Corner,true)}
+  fileName=name;canScale=free;if(!add){setKey=list.map(m=>m.file||'').filter((f,i,a)=>a.indexOf(f)===i).sort().join('|')||name;if(piledUp(pieces()))assemble()}const was=add?null:recall(setKey);if(was){turned.copy(was);const m=new T.Matrix4().makeRotationFromQuaternion(was);for(const p of parts){p.geo.applyMatrix4(m);p.geo.computeBoundingBox();p.geo.computeBoundingSphere()}}else if(add&&turned.w<.9999){const m=new T.Matrix4().makeRotationFromQuaternion(turned);for(const p of parts.slice(-list.length)){p.geo.applyMatrix4(m);p.geo.computeBoundingBox();p.geo.computeBoundingSphere()}}
+  measureBox();clearMarks();setCut();$('fname').textContent=name;listParts();facts();fitButton();fit(views.Corner,true)}
+
+// ---------- putting separate files together (a best guess from the shapes) ----------
+// Each file is one piece; files whose names differ only by a color, such as a two-color print, are one piece.
+// The deepest piece is the base. The others are centered over it, tried both ways up, and lowered until they touch.
+let undoFit=null;
+const pieceKey=f=>(f||'').replace(/\.[^.]+$/,'').toLowerCase().replace(/black|white|orange|red|blue|green|yellow|gr[ae]y|silver|gold|brown|purple|pink/g,'').replace(/[^a-z0-9]+/g,'');
+function pieces(){const m=new Map();for(const p of parts){const k=pieceKey(p.file);if(!m.has(k))m.set(k,{key:k,parts:[],box:new T.Box3()});const u=m.get(k);u.parts.push(p);u.box.union(p.geo.boundingBox)}return[...m.values()]}
+// Separate part files usually all sit on the same spot; a real assembly has its parts in place already.
+function piledUp(us){if(us.length<2||us.length>8)return false;return us.every(u=>us.some(w=>{if(w===u)return false;const i=u.box.clone().intersect(w.box);if(i.isEmpty())return false;const v=b=>{const q=b.getSize(V());return q.x*q.y*q.z};return v(i)>.5*Math.min(v(u.box),v(w.box))}))}
+const G=200;
+function heights(u,over,cell,mid){ // lowest and highest point of a piece over each grid square, bottom of piece at 0
+  const lo=new Float32Array(G*G).fill(1/0),hi=new Float32Array(G*G).fill(-1/0),c=u.box.getCenter(V()),sx=over?-1:1,z0=over?u.box.max.z:u.box.min.z,a=V(),b=V(),d=V();
+  for(const p of u.parts)for(let t=0;t<p.tris;t++){const[i,j,k]=triIdx(p,t);[[a,i],[b,j],[d,k]].forEach(([v,n])=>{v.fromBufferAttribute(p.geo.attributes.position,n);v.set((v.x-c.x)*sx/cell+mid,(v.y-c.y)/cell+mid,(v.z-z0)*sx)});
+    const D=(b.y-d.y)*(a.x-d.x)+(d.x-b.x)*(a.y-d.y);if(Math.abs(D)<1e-9)continue;
+    const x0=Math.max(0,Math.ceil(Math.min(a.x,b.x,d.x))),x1=Math.min(G-1,Math.floor(Math.max(a.x,b.x,d.x))),y0=Math.max(0,Math.ceil(Math.min(a.y,b.y,d.y))),y1=Math.min(G-1,Math.floor(Math.max(a.y,b.y,d.y)));
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const p1=((b.y-d.y)*(x-d.x)+(d.x-b.x)*(y-d.y))/D,p2=((d.y-a.y)*(x-d.x)+(a.x-d.x)*(y-d.y))/D,p3=1-p1-p2;if(p1<-1e-6||p2<-1e-6||p3<-1e-6)continue;const z=p1*a.z+p2*b.z+p3*d.z,n=y*G+x;if(z<lo[n])lo[n]=z;if(z>hi[n])hi[n]=z}}
+  return{lo,hi,h:u.box.max.z-u.box.min.z}}
+function seat(top,q,dx,dy){ // how low the piece can go, forgiving a sliver of overlap where parts snap together
+  const d=[];for(let y=Math.max(0,-dy);y<Math.min(G,G-dy);y++)for(let x=Math.max(0,-dx);x<Math.min(G,G-dx);x++){const l=q.lo[y*G+x],t=top[(y+dy)*G+x+dx];if(l<1/0&&t>-1/0)d.push(t-l)}
+  if(!d.length)return 0;const f=Float32Array.from(d).sort();return Math.max(0,f[Math.floor((f.length-1)*.996)])}
+function assemble(){
+  const us=pieces(),dim=u=>u.box.getSize(V()),base=us.reduce((a,b)=>dim(b).z>dim(a).z?b:a),span=Math.max(...us.map(u=>Math.max(dim(u).x,dim(u).y))),cell=span*1.12/G,mid=(G-1)/2;
+  let left=us.filter(u=>u!==base).map(u=>({u,ways:[false,true].map(o=>heights(u,o,cell,mid))})),b=heights(base,false,cell,mid),top=b.hi,H=b.h;
+  const reach=Math.round(span*.05/cell),c0=base.box.getCenter(V()),moves=[];
+  while(left.length){let best=null;
+    for(const it of left)it.ways.forEach((q,o)=>{let z=seat(top,q,0,0);
+      for(let k=1;k<=reach;k++)for(const[dx,dy]of[[k,0],[-k,0],[0,k],[0,-k]]){const s=seat(top,q,dx,dy);if(s<z-.3)z=s} // slide-and-lock parts drop in off center first
+      const up=Math.max(H,z+q.h)-H,score=up+z*1e-3+(o?1e-2*q.h:0);if(!best||score<best.score-1e-6)best={it,o,z,q,score}});
+    left=left.filter(i=>i!==best.it);const c=best.it.u.box.getCenter(V()),R=new T.Matrix4();if(best.o)R.makeRotationY(Math.PI);
+    const z0=best.o?-best.it.u.box.max.z:best.it.u.box.min.z,cx=best.o?-c.x:c.x;
+    moves.push([best.it.u,new T.Matrix4().makeTranslation(c0.x-cx,c0.y-c.y,base.box.min.z+best.z-z0).multiply(R)]);
+    top=top.slice();for(let n=0;n<G*G;n++)if(best.q.hi[n]>-1/0)top[n]=Math.max(top[n],best.z+best.q.hi[n]);H=Math.max(H,best.z+best.q.h)}
+  for(const[u,m]of moves)move(u.parts,m);undoFit=moves.map(([u,m])=>[u.parts,m.clone().invert()])}
+function move(list,m){for(const p of list){p.geo.applyMatrix4(m);p.geo.computeBoundingBox();p.geo.computeBoundingSphere();p.topo=null;p.vol=undefined;if(p.edges){p.mesh.remove(p.edges);p.edges.geometry.dispose();p.edges=null}}}
+function fitButton(){const n=pieces().length;$('fitrow').hidden=n<2||n>8;$('asm').textContent=undoFit?'Back to how files were saved':'Put parts together'}
+$('asm').onclick=async()=>{
+  const T0=new T.Matrix4().makeRotationFromQuaternion(turned),back=T0.clone().invert();say('Working it out…',{bar:-1});await paint();
+  move(parts,back);if(undoFit){for(const[l,m]of undoFit)move(l,m);undoFit=null}else assemble();move(parts,T0);
+  measureBox();$('ex').value=0;explode();facts();fitButton();fit(views.Corner,true);say('')};
 
 // ---------- files used before (kept on this device only) ----------
 const dbp=new Promise((ok,no)=>{try{const r=indexedDB.open('cad-viewer',1);r.onupgradeneeded=()=>r.result.createObjectStore('files',{keyPath:'name'});r.onsuccess=()=>ok(r.result);r.onerror=no}catch(e){no(e)}});dbp.catch(()=>{});
 const ask=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const setName=l=>{let a=l[0].name;for(const f of l)while(a&&!f.name.startsWith(a))a=a.slice(0,-1);a=a.replace(/[-_ .]+$/,'');return(a.length>2?a+' ':'')+'('+l.length+' files)'};
+async function rememberSet(l){try{const n=l.map(f=>f.name).sort();await ask((await files('readwrite')).put({name:'set|'+n.join('|'),title:setName(l),set:n,time:Date.now()+1}));recents()}catch{}}
+async function openSet(f){const got=(await Promise.all(f.set.map(async n=>ask((await files('readonly')).get(n))))).filter(Boolean);if(got.length<f.set.length)return say('Some files in this group were removed from this device. Open them again with Choose a file.',{ok:true});openFiles(got)}
 const files=async m=>(await dbp).transaction('files',m).objectStore('files');
-async function remember(name,buf){if(buf.byteLength>4e7)return;try{await ask((await files('readwrite')).put({name,buf,time:Date.now()}));const all=(await ask((await files('readonly')).getAll())).sort((a,b)=>b.time-a.time);for(const o of all.slice(8))await ask((await files('readwrite')).delete(o.name));recents()}catch{}}
+async function remember(name,buf){if(buf.byteLength>4e7)return;try{await ask((await files('readwrite')).put({name,buf,time:Date.now()}));const all=(await ask((await files('readonly')).getAll())).sort((a,b)=>b.time-a.time);let room=2e8;for(const o of all.filter((o,i)=>i>=30||(room-=o.buf?.byteLength||0)<0))await ask((await files('readwrite')).delete(o.name));recents()}catch{}}
 async function recents(){try{const all=(await ask((await files('readonly')).getAll())).sort((a,b)=>b.time-a.time);$('recent').hidden=!all.length;
-  $('rlist').replaceChildren(...all.map(f=>{const li=document.createElement('li'),n=document.createElement('button'),x=document.createElement('button');n.className='n';n.textContent=f.name;n.onclick=()=>openFiles([f]);x.className='s';x.textContent='Remove';x.setAttribute('aria-label','Remove '+f.name);x.onclick=async()=>{await ask((await files('readwrite')).delete(f.name));recents()};li.append(n,x);return li}))}catch{}}
+  const grouped=new Set(all.flatMap(f=>f.set||[]));$('rlist').replaceChildren(...all.filter(f=>!grouped.has(f.name)).map(f=>{const li=document.createElement('li'),n=document.createElement('button'),x=document.createElement('button');n.className='n';const d=document.createElement('small'),nm=document.createElement('span');nm.textContent=f.title||f.name;d.textContent=new Date(f.time).toLocaleDateString(undefined,{month:'short',day:'numeric'})+(f.set?': '+f.set.join(', '):'');n.append(nm,d);n.onclick=()=>f.set?openSet(f):openFiles([f]);x.className='s';x.textContent='Remove';x.setAttribute('aria-label','Remove '+(f.title||f.name));x.onclick=async()=>{await ask((await files('readwrite')).delete(f.name));recents()};li.append(n,x);return li}))}catch{}}
 
 // ---------- parts and facts ----------
 function listParts(){
@@ -421,10 +468,17 @@ function facts(){
   if(small)rows.push(['Closed solid',open?'No, '+open.toLocaleString('en-US')+' open edges':'Yes, no gaps found']);rows.push(['Detail',Math.round(n).toLocaleString('en-US')+' triangles']);
   $('facts').replaceChildren(...rows.flatMap(([a,c])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=c;return[t,d]}));
   $('fixu').hidden=!canScale;$('toin').textContent=scaled?'Back to millimeters':'File was in inches'}
+// How each file was last turned is remembered on this device, so it opens the same way next time.
+const turned=new T.Quaternion();let setKey='';
+const turns=()=>{try{const o=JSON.parse(store.get('turns','{}'));return o&&typeof o==='object'?o:{}}catch{return{}}};
+function recall(name){const q=turns()[name];return Array.isArray(q)&&q.length===4&&q.every(Number.isFinite)?new T.Quaternion(...q).normalize():null}
+function turn(axis,angle){const q=new T.Quaternion().setFromAxisAngle(V(axis==='x'?1:0,axis==='y'?1:0,axis==='z'?1:0),angle);bake(new T.Matrix4().makeRotationFromQuaternion(q));turned.premultiply(q).normalize();
+  const o=turns();delete o[setKey];if(Math.abs(turned.w)<.9999)o[setKey]=turned.toArray();store.set('turns',JSON.stringify(Object.fromEntries(Object.entries(o).slice(-60))))}
+$('over').onclick=()=>turn('y',Math.PI);
 function bake(m){for(const p of parts){p.geo.applyMatrix4(m);p.geo.computeBoundingBox();p.geo.computeBoundingSphere();p.vol=undefined;if(p.edges){p.mesh.remove(p.edges);p.edges.geometry.dispose();p.edges=null}p.topo=null}
   measureBox();$('ex').value=0;explode();facts();fit(null,true)}
-$('toin').onclick=()=>{scaled=!scaled;const k=scaled?25.4:1/25.4;bake(new T.Matrix4().makeScale(k,k,k))};
-document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>bake(new T.Matrix4()['makeRotation'+b.dataset.r.toUpperCase()](Math.PI/2)));
+$('toin').onclick=()=>{scaled=!scaled;const k=scaled?25.4:1/25.4;undoFit?.forEach(e=>{const S=new T.Matrix4().makeScale(k,k,k);e[1].premultiply(S).multiply(S.clone().invert())});bake(new T.Matrix4().makeScale(k,k,k))};
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>turn(b.dataset.r,Math.PI/2));
 
 // ---------- saving ----------
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
@@ -442,7 +496,7 @@ $('png').onclick=()=>{draw();canvas.toBlob(b=>b&&save(stem()+'.png',b),'image/pn
 const names={files:'Files',view:'View',measure:'Measure',cut:'Cut',parts:'Parts',info:'Info'};
 $('tabs').append(...Object.entries(names).map(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.role='tab';b.id='tab-'+k;b.onclick=()=>show(k);return b}));
 function show(k){tab=k;document.querySelectorAll('[data-p]').forEach(s=>s.hidden=s.dataset.p!==k);for(const b of $('tabs').children)b.setAttribute('aria-selected',b.id==='tab-'+k);$('sheet').scrollTop=0;if(k!=='parts')pickPart(null);facts();readout()}
-$('dirs').append(...['Front','Right','Back','Left','Top','Corner'].map(n=>{const b=document.createElement('button');b.textContent=n==='Corner'?'3D':n;b.onclick=()=>fit(views[n]);return b}));
+$('dirs').append(...['Front','Right','Back','Left','Top','Bottom','Corner'].map(n=>{const b=document.createElement('button');b.textContent=n==='Corner'?'3D':n;b.onclick=()=>fit(views[n]);return b}));
 const modes={edges:'Edges',solid:'Smooth',xray:'X-ray',wire:'Mesh'};
 $('modes').append(...Object.entries(modes).map(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.classList.toggle('on',k===mode);b.onclick=()=>{mode=k;for(const c of $('modes').children)c.classList.toggle('on',c===b);style()};return b}));
 $('lens').onclick=()=>{const d=cam.position.distanceTo(ctl.target),k=Math.tan(T.MathUtils.degToRad(persp.fov/2)),to=cam===persp?ortho:persp;
@@ -479,5 +533,5 @@ function sample(){
 $('demo').onclick=sample;
 window.cadTest={openFiles,tap,state:()=>({parts,box,cam,lines,picks,toSTL})};
 if('serviceWorker'in navigator&&!window.claude)navigator.serviceWorker.register('./sw.js').catch(()=>{});
-show('files');setBg();units();resize();sample();recents();
+show('files');setBg();units();resize();sample();recents();navigator.storage?.persist?.().catch(()=>{});
 </script></body></html>
