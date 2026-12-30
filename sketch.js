@@ -76,7 +76,7 @@ export function sketcher(app, kit) {
   function finish() { shapes.forEach(q => delete q.open); const good = shapes.filter(q => { const t = trace(q); return t.length > 2 && area(t) > 1e-6; }); if (!good.length) return complain('Draw a closed shape first.'); for (const q of good) if (q.t === 'slot' && q.w <= q.h) return complain('A slot has to be longer than it is wide.'); const out = JSON.parse(JSON.stringify(good)); end(out); }
   function end(out) { on = false; svg.classList.remove('live'); svg.replaceChildren(); app.ctl.enabled = true; fingers.clear(); pinch = drag = null; const f = done; done = null; f?.(out); }
   const stop = () => end(null);
-  return { live: () => on, draw, stop, overlay: () => { if (on) paint(); }, shapes: () => shapes, at: (u, v) => at(u, v),
+  return { live: () => on, busy: () => !!drag, draw, stop, overlay: () => { if (on) paint(); }, shapes: () => shapes, at: (u, v) => at(u, v),
     middle(list) { const p = list.flatMap(q => trace(q)), u = p.map(a => a[0]), v = p.map(a => a[1]); return [(Math.min(...u) + Math.max(...u)) / 2, (Math.min(...v) + Math.max(...v)) / 2]; },
     start(c, f) { on = true; ctx = { ...c }; ctx.marks = (c.pts || []).slice(0, 300).map(p => { const d = V(...p).sub(O()); return [clean(d.dot(X())), clean(d.dot(Y()))]; }); delete ctx.pts; shapes = JSON.parse(JSON.stringify(c.shapes || [])); cur = shapes.length ? 0 : -1; seg = -1; open = -1; undo = []; tool = shapes.length ? 'pick' : 'rect'; done = f; svg.classList.add('live'); app.ctl.enabled = false; } };
 }

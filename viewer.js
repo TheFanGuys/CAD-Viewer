@@ -13,7 +13,7 @@ const store={get(k,d){try{return localStorage.getItem('cad-'+k)??d}catch{return 
 // ---------- messages ----------
 function say(t,{bar=null,ok=false}={}){$('msg').hidden=!t;$('msgt').textContent=t||'';$('bar').hidden=bar===null;if(bar!==null){if(bar<0)$('bar').removeAttribute('value');else $('bar').value=bar}$('msgx').hidden=!ok}
 $('msgx').onclick=()=>say('');
-let toastTimer;function toast(t){const o=$('toast');o.textContent=t;o.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>o.hidden=true,2600)}
+let toastTimer;function toast(t,ms=2600){const o=$('toast'),c=$('coach');o.style.top=c.hidden?'':c.offsetTop+c.offsetHeight+12+'px';o.textContent=t;o.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>o.hidden=true,ms)}
 const paint=()=>new Promise(r=>setTimeout(r,40));
 
 // ---------- scene (Z is up, millimetres) ----------
@@ -61,7 +61,7 @@ function syncBodies(list,preview){
     if(b.mesh){const g=meshGeometry(b.mesh);
       if(!p){addPart(b.name,g,color||colors[parts.length%colors.length],b.mesh.faces);p=parts.at(-1);p.body=p.file=b.id}
       else{for(const o of[...p.mesh.children]){p.mesh.remove(o);if(o===p.edges)o.geometry.dispose();o.material.dispose()}p.geo.dispose();track(g);g.computeBoundingBox();g.computeBoundingSphere();p.edges=p.caps=p.topo=null;p.mesh.geometry=p.geo=g;p.faces=b.mesh.faces;p.tris=g.index.count/3}
-      p.vol=b.mesh.volume;p.line=b.mesh.line;p.edgeAt=b.mesh.edges;p.pieces=b.mesh.pieces}
+      p.vol=b.mesh.volume;p.line=b.mesh.line;p.edgeAt=b.mesh.edges;p.pieces=b.mesh.pieces;p.holes=b.mesh.holes||[]}
     if(p){p.name=b.name;if(color)p.mesh.material.color.copy(color);p.mesh.position.set(0,0,0)}}
   root.updateMatrixWorld(true);if(!preview){measureBox();mat()}else{const b=new T.Box3();for(const p of parts)b.union(p.geo.boundingBox);if(!b.isEmpty())far=Math.max(radius,b.getBoundingSphere(new T.Sphere()).radius+b.getCenter(V()).distanceTo(center))}setCut();if(!preview){listParts();facts();fitButton()}redraw()}
 function addPart(name,geo,color,faces){
@@ -131,7 +131,7 @@ function stepFly(n){
 const views={Front:V(0,-1,0),Back:V(0,1,0),Left:V(-1,0,0),Right:V(1,0,0),Top:V(0,-.0008,1),Bottom:V(0,.0008,-1),Corner:V(.75,-1,.7)};
 let sizeWas='';
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const wide=matchMedia('(min-width:860px)').matches,sheet=!$('sheet').hidden;
-  inset.top=$('top').offsetHeight;inset.bottom=wide&&sheet?$('dockwrap').offsetHeight+16:$('bottom').offsetHeight;inset.left=wide&&sheet?$('sheet').offsetWidth+24:0;
+  const coach=$('coach');coach.style.top=$('top').offsetHeight+2+'px';inset.top=$('top').offsetHeight+(coach.hidden?0:coach.offsetHeight*.75);inset.bottom=wide&&sheet?$('dockwrap').offsetHeight+16:$('bottom').offsetHeight;inset.left=wide&&sheet?$('sheet').offsetWidth+24:0;
   const key=[w,h].join();if(key!==sizeWas){sizeWas=key;renderer.setSize(w,h);persp.aspect=w/h;ortho.left=-w/h;ortho.right=w/h}
   const dx=-inset.left/2,dy=(inset.bottom-inset.top)/2;persp.setViewOffset(w,h,dx,dy,w,h);ortho.setViewOffset(w,h,dx,dy,w,h);redraw()}
 const sized=new ResizeObserver(resize);sized.observe(stage);sized.observe($('bottom'));
@@ -139,7 +139,7 @@ const sized=new ResizeObserver(resize);sized.observe(stage);sized.observe($('bot
 // ---------- view cube ----------
 const cubeScene=new T.Scene(),cubeCam=new T.OrthographicCamera(-1.05,1.05,1.05,-1.05,.1,10),CUBE=84;cubeCam.up.set(0,0,1);
 const face=t=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,128,128);g.strokeStyle='#c9d3f5';g.lineWidth=8;g.strokeRect(4,4,120,120);g.fillStyle='#17224d';g.font='600 31px Fredoka, Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(t,64,66);const x=new T.CanvasTexture(c);x.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:x})};
-const cubeY=()=>inset.top+8;
+const cubeY=()=>$('top').offsetHeight+8;
 const cubeNames=['Right','Left','Top','Bottom','Front','Back'];
 const cube=new T.Mesh(new T.BoxGeometry(1.1,1.1,1.1),cubeNames.map(face));cube.rotation.x=Math.PI/2;cubeScene.add(cube);
 document.fonts?.ready.then(()=>{cube.material=cubeNames.map(face);redraw()});
@@ -440,7 +440,7 @@ document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>build.live()?buil
 
 // ---------- saving ----------
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
-async function save(name,blob){try{
+async function save(name,blob){try{build.saved(name);
   if(dl)await dl.save({filename:name,data:blob});
   else if(window.claude)say('Saving is not available in this view.',{ok:true});
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}}catch(e){if(!/declin|cancel|abort/i.test(e?.name+e?.message+e?.code))say('That did not save. Try again.',{ok:true})}}
@@ -486,7 +486,7 @@ const clearExtra=()=>{for(const o of[...extra.children]){o.geometry.dispose();o.
 const at=v=>{const q=v.clone().project(cam);return[(q.x+1)*stage.clientWidth/2,(1-q.y)*stage.clientHeight/2]};
 const rayAt=(x,y)=>{ray.near=cam===ortho?-1e9:0;ray.setFromCamera(new T.Vector2(x/stage.clientWidth*2-1,1-y/stage.clientHeight*2),cam);return ray.ray.clone()};
 const build=builder({T,V,$,say,toast,paint,stage,scene,extra,clearExtra,cast,readFace,syncBodies,redraw,remember,save,len,frac,fit,views,mat,icon,el,store,at,rayAt,snapshot,toSTL,picture,stem,setName,resize,topo,room,
-  parts:()=>parts,cam:()=>cam,ctl,unit:()=>unit,tab:()=>tab,box:()=>box,radius:()=>radius,cell:()=>cell,hint:t=>$('hint').textContent=t,show,name:()=>fileName,bgInk:()=>bgs[bg][3],
+  parts:()=>parts,cam:()=>cam,ctl,unit:()=>unit,tab:()=>tab,box:()=>box,radius:()=>radius,cell:()=>cell,hint:t=>$('hint').textContent=t,show,measured:()=>({lines:lines.length,picks:picks.length}),name:()=>fileName,bgInk:()=>bgs[bg][3],
   clearAll(){spinning=null;clearModel();cutAxis='';scaled=false;canScale=false;undoFit=null;turned.identity();measureBox();setCut()},
   flat(on){if((cam===ortho)!==on)lens()},isFlat:()=>cam===ortho,
   pan(dx,dy,k,cx,cy){const h=stage.clientHeight,a=rayAt(cx,cy).origin;if(k!==1){ortho.zoom*=k;ortho.updateProjectionMatrix()}const b=rayAt(cx,cy).origin,m=a.sub(b),u=V().setFromMatrixColumn(ortho.matrixWorld,0),v=V().setFromMatrixColumn(ortho.matrixWorld,1),f=2/(h*ortho.zoom);m.addScaledVector(u,-dx*f).addScaledVector(v,dy*f);const n=V().setFromMatrixColumn(ortho.matrixWorld,2);m.addScaledVector(n,-m.dot(n));cam.position.add(m);ctl.target.add(m);redraw()},

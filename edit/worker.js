@@ -281,8 +281,10 @@ function commit(s) { past.push(now); if (past.length > 80) past.shift(); next = 
 function meshOf(id, s, quick) {
   return once(s, quick && !memo.get(s)?.mesh ? 'quick' : 'mesh', () => {
     const [lo, hi] = boundsOf(s), span = size(sub(hi, lo)), opt = quick ? { tolerance: Math.max(.02, span * .0012), angularTolerance: .35 } : { tolerance: Math.max(.004, span * .0004), angularTolerance: .2 }, m = s.mesh(opt), out = { pos: Float32Array.from(m.vertices), nor: Float32Array.from(m.normals), idx: Uint32Array.from(m.triangles), faces: m.faceGroups.map(g => [g.start / 3, (g.start + g.count) / 3 - 1]), volume: volume(s), pieces: quick ? 1 : solidsOf(s).length };
-    const e = s.meshEdges(opt); out.line = Float32Array.from(e.lines); if (quick) { out.edges = null; return out; } const skip = seam(s), at = new Map(e.edgeGroups.map(g => [g.edgeId, g])); out.edges = edgesOf(s).map((o, i) => { const g = skip.has(i) ? null : at.get(o.hashCode); return g ? [g.start, g.start + g.count] : null; }); return out; });
+    const e = s.meshEdges(opt); out.line = Float32Array.from(e.lines); if (quick) { out.edges = null; return out; } out.holes = holesOf(s); const skip = seam(s), at = new Map(e.edgeGroups.map(g => [g.edgeId, g])); out.edges = edgesOf(s).map((o, i) => { const g = skip.has(i) ? null : at.get(o.hashCode); return g ? [g.start, g.start + g.count] : null; }); return out; });
 }
+function holesOf(s) { // where the holes are, so a tap over a small opening finds the hole and not the edge around it
+  const out = [], used = new Set(); for (const r of rounds(s)) { if (!r.hole || r.cone || used.has(r.i)) continue; const f = feature(s, r.i); if (!f?.whole) continue; f.segs.forEach(g => g.faces.forEach(i => used.add(i))); const a = f.segs[0], b = f.segs.at(-1), p = z => add(f.c, f.d, z); out.push({ face: r.i, r: f.seg.r[0], d: f.d, c: p((a.z[0] + b.z[1]) / 2), ends: [[p(a.z[0]), a.r[0]], [p(b.z[1]), b.r[1]]] }); } return out; }
 const seenBy = { page: new Map() };
 function report(s, quick) { // only shapes the page has not got yet are sent
   const m = last(s), had = seenBy.page, bodies = [...m].map(([id, sh]) => { const mesh = had.get(id) === sh ? null : meshOf(id, sh, quick); return { id, ...look(s, id), mesh }; });

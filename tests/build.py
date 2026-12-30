@@ -31,7 +31,7 @@ with sync_playwright() as p:
         r=pg.locator('.grip').nth(i).bounding_box();x,y=r['x']+r['width']/2,r['y']+r['height']/2;pg.mouse.move(x,y);pg.mouse.down();pg.mouse.move(x+dx,y+dy,steps=steps);shot('drag');pg.mouse.up();idle()
     pg.goto(URL);pg.wait_for_function('window.cadTest');pg.wait_for_timeout(900);shot('1-home')
     # block, with live preview, handles and typing
-    tool('block');shot('2-block');ok('sample steps aside',len(vols())==1);w0=float(pg.input_value('#e-w'));drag(0,60,20);w1=float(pg.input_value('#e-w'));ok('dragging the arrow makes it wider',w1>w0+5,(w0,w1));h0=float(pg.input_value('#e-h'));drag(2,0,-50);ok('dragging up makes it taller',float(pg.input_value('#e-h'))>h0+2,(h0,pg.input_value('#e-h')))
+    tool('block');shot('2-block');pg.wait_for_function('cadTest.state().parts.length===1');ok('sample steps aside',len(vols())==1);w0=float(pg.input_value('#e-w'));drag(0,60,20);w1=float(pg.input_value('#e-w'));ok('dragging the arrow makes it wider',w1>w0+5,(w0,w1));h0=float(pg.input_value('#e-h'));drag(2,0,-50);ok('dragging up makes it taller',float(pg.input_value('#e-h'))>h0+2,(h0,pg.input_value('#e-h')))
     pg.locator('#e-w').locator('xpath=following-sibling::button').click();idle();ok('plus button',float(pg.input_value('#e-w'))>w1)
     put(w=80,d=50,h=10,r=5);V=(4000-(4-P)*25)*10;yes();ok('block size',near(vol(),V),(vol(),V,msg()));corner()
     t=tap(20,10,10);ok('tap a face','Flat face, 80.00 mm × 50.00 mm' in t,t);shot('3-face');tool('hole');ok('hole starts where you tapped',near(float(pg.input_value('#e-u')),60,1.2) and near(float(pg.input_value('#e-v')),35,1.2),(pg.input_value('#e-u'),pg.input_value('#e-v')));put(u=60,v=35,dia=6);shot('4-hole');yes();V-=P*90;ok('hole',near(vol(),V),(vol(),V,msg()))
@@ -79,6 +79,6 @@ with sync_playwright() as p:
     for i in range(6):
         pg.click('#dock [data-t=starters]');pg.locator('.tiles button').nth(i).click();idle();ok('starter '+pg.inner_text('#fname'),vol()>100 and not msg(),(vols(),msg()));pg.wait_for_timeout(300);shot(f'20-starter{i}')
     # older kinds of files
-    pg.click('#tab-files');pg.set_input_files('#file',os.path.join(HERE,'plate.stl'));idle();pg.click('#tab-build');tap(0,-20,10);pg.click('[data-t=solid]');idle();ok('triangles become editable',pg.locator('#time button').count()==1,msg())
+    pg.click('#tab-files');pg.set_input_files('#file',os.path.join(HERE,'plate.stl'));idle();pg.wait_for_function("document.querySelector('#fname').textContent.startsWith('plate')");pg.click('#tab-build');tap(0,-20,10);pg.click('[data-t=solid]');idle();ok('triangles become editable',pg.locator('#time button').count()==1,msg())
     pg.click('#tab-files');pg.set_input_files('#file',os.path.join(HERE,'plate-and-pin.step'));idle();pg.click('#over');pg.wait_for_timeout(200);pg.click('#tab-build');pg.click('#unit');corner();z=pg.evaluate("cadTest.state().box.max.z");zz=pg.evaluate("cadTest.state().parts.map(p=>[p.name,p.geo.boundingBox.max.z])");q=[a for n,a in zz if n=='plate'][0];tap(0,-20,q);v=vol();tool('hole');put(dia='1/4');yes();ok('quarter inch hole in an opened, turned file',near(v-vol(),P*3.175**2*10,.3),(v-vol(),P*3.175**2*10,msg()))
     ok('no page errors',not errs,errs[:4]);print('\n%d failed'%len(bad));sys.exit(bool(bad))
