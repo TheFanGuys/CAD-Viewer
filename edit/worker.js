@@ -52,6 +52,9 @@ function findFace(s, ref) {
     const far = Math.max(...flat.map(m => dot(m.c, n))); return flat.filter(m => dot(m.c, n) > far - 1e-3).map(m => [R.measureArea(facesOf(s)[m.i]), m.i]).sort((a, b) => b[0] - a[0])[0][1];
   }
   if (!ref) stop('Pick a face first.');
+  if (ref.at) { // the flat face that holds this spot
+    const n = unit(ref.n), l = marks(s).filter(m => m.k === 'PLANE' && dot(m.n, n) > .999 && Math.abs(dot(sub(m.c, ref.at), n)) < .02); if (!l.length) stop('There is no flat face there.'); if (l.length === 1) return l[0].i;
+    const p = R.makeVertex(ref.on ? [...ref.on, ref.at[2]] : ref.at); return l.map(m => [R.measureDistanceBetween(facesOf(s)[m.i], p), m.i]).sort((a, b) => a[0] - b[0])[0][1]; }
   const all = marks(s), same = m => m && m.k === ref.k && (!ref.n || (ref.k === 'PLANE' ? dot(m.n, ref.n) > .99 : m.n && Math.abs(dot(m.n, ref.n)) > .99));
   const first = all[ref.i]; if (same(first) && size(sub(first.c, ref.c)) < 1e-3) return ref.i;
   let best = null; for (const m of all) if (same(m)) { const d = Math.min(size(sub(m.c, ref.c)) / (1 + size(sub(boundsOf(s)[1], boundsOf(s)[0]))), size(sub(m.u, ref.u))) + (ref.r ? Math.abs(m.r - ref.r) / ref.r * .3 : 0); if (!best || d < best[0]) best = [d, m.i]; }
@@ -160,6 +163,10 @@ function wall(s, tool, at, n, all) {
   const spans = bits.map(b => { const m = b.mesh({ tolerance: .05, angularTolerance: .5 }).vertices; let lo = 1 / 0, hi = -1 / 0; for (let i = 0; i < m.length; i += 3) { const t = -dot([m[i] - at[0], m[i + 1] - at[1], m[i + 2] - at[2]], n); lo = Math.min(lo, t); hi = Math.max(hi, t); } return [lo, hi]; }).sort((a, b) => a[0] - b[0]);
   if (all) return Math.max(...spans.map(q => q[1])) + .5; const first = spans.filter(q => q[0] < spans[0][0] + .01), deep = Math.max(...first.map(q => q[1])), gap = Math.min(...spans.filter(q => q[0] > deep).map(q => q[0]), 1 / 0) - deep; return deep + Math.min(.5, gap / 2);
 }
+function frame(s, ref) { // a flat face the way the page measures it: left and bottom edges, size, and a good spot to tap
+  const i = findFace(s, ref), f = facesOf(s)[i]; if (f.geomType !== 'PLANE') return null; const n = unit(v3(f.normalAt(f.center))), x = upright(n), y = unit(cross(n, x)), m = f.mesh({ tolerance: .02, angularTolerance: .2 }), P = []; for (let k = 0; k < m.vertices.length; k += 3) P.push([m.vertices[k], m.vertices[k + 1], m.vertices[k + 2]]); const u = P.map(p => dot(p, x)), v = P.map(p => dot(p, y)), u0 = Math.min(...u), v0 = Math.min(...v), d = dot(P[0], n);
+  let best = [0, P[0]]; for (let k = 0; k < m.triangles.length; k += 3) { const [a, b, c] = [0, 1, 2].map(j => P[m.triangles[k + j]]), e = [size(sub(a, b)), size(sub(b, c)), size(sub(c, a))], A = size(cross(sub(b, a), sub(c, a))) / 2, r = 2 * A / (e[0] + e[1] + e[2]); if (r > best[0]) best = [r, a.map((_, j) => (a[j] * e[1] + b[j] * e[2] + c[j] * e[0]) / (e[0] + e[1] + e[2]))]; }
+  return { n, x, y, o: n.map((_, j) => n[j] * d + x[j] * u0 + y[j] * v0), w: Math.max(...u) - u0, h: Math.max(...v) - v0, tap: best[1] }; }
 const reach = s => { const [lo, hi] = boundsOf(s); return size(sub(hi, lo)) + 1; };
 function onFace(s, q) { // a spot exactly on a face, and which way is right and out
   const i = findFace(s, q.face), f = facesOf(s)[i]; if (f.geomType !== 'PLANE') stop('That needs a flat face.');
@@ -170,7 +177,10 @@ function onFace(s, q) { // a spot exactly on a face, and which way is right and 
 
 // ---------- the steps ----------
 const body = (m, id) => m.get(id) || stop('The part this step used is gone.');
+const COPIES = { x: [[-1, 1]], y: [[1, -1]], four: [[-1, 1], [1, -1], [-1, -1]] };
 function put(m, st, solid, q) { // a new solid: on its own, joined on, or cut away
+  if (COPIES[q.copies]) { // the same thing again on the other side of 0, 0
+    const [x, y] = q.at || [0, 0], { copies, ...one } = q; [[1, 1], ...COPIES[copies]].forEach(([a, b], i) => put(m, { ...st, id: st.id + (i ? '-' + i : '') }, solid.clone().translate([x * (a - 1), y * (b - 1), 0]), one)); return; }
   if (q.mode === 'add' || q.mode === 'cut') {
     let hit = q.b ? [q.b] : [...m.keys()]; if (q.mode === 'cut' && !q.b) hit = hit.filter(id => { const a = boundsOf(m.get(id)), b = boxOf(solid); return a[0].every((v, i) => v < b[1][i] && b[0][i] < a[1][i]); });
     if (q.mode === 'add') hit = hit.slice(-1); if (!hit.length) { if (q.mode === 'add') { m.set(st.id, solid); return; } stop('There is nothing there to cut.'); }
@@ -281,8 +291,10 @@ function commit(s) { past.push(now); if (past.length > 80) past.shift(); next = 
 function meshOf(id, s, quick) {
   return once(s, quick && !memo.get(s)?.mesh ? 'quick' : 'mesh', () => {
     const [lo, hi] = boundsOf(s), span = size(sub(hi, lo)), opt = quick ? { tolerance: Math.max(.02, span * .0012), angularTolerance: .35 } : { tolerance: Math.max(.004, span * .0004), angularTolerance: .2 }, m = s.mesh(opt), out = { pos: Float32Array.from(m.vertices), nor: Float32Array.from(m.normals), idx: Uint32Array.from(m.triangles), faces: m.faceGroups.map(g => [g.start / 3, (g.start + g.count) / 3 - 1]), volume: volume(s), pieces: quick ? 1 : solidsOf(s).length };
-    const e = s.meshEdges(opt); out.line = Float32Array.from(e.lines); if (quick) { out.edges = null; return out; } out.holes = holesOf(s); const skip = seam(s), at = new Map(e.edgeGroups.map(g => [g.edgeId, g])); out.edges = edgesOf(s).map((o, i) => { const g = skip.has(i) ? null : at.get(o.hashCode); return g ? [g.start, g.start + g.count] : null; }); return out; });
+    const e = s.meshEdges(opt); out.line = Float32Array.from(e.lines); if (quick) { out.edges = null; return out; } out.holes = holesOf(s); out.sig = sums(out); const skip = seam(s), at = new Map(e.edgeGroups.map(g => [g.edgeId, g])); out.edges = edgesOf(s).map((o, i) => { const g = skip.has(i) ? null : at.get(o.hashCode); return g ? [g.start, g.start + g.count] : null; }); return out; });
 }
+function sums({ pos, idx }) { // where the material is, as a few numbers, to tell whether two parts are the same
+  const o = [0, 0, 0, 0, 0, 0, 0]; for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [0, 1, 2].map(k => { const j = idx[i + k] * 3; return [pos[j], pos[j + 1], pos[j + 2]]; }), v = dot(a, cross(b, c)) / 6; o[0] += v; for (let k = 0; k < 3; k++) { const t = a[k] + b[k] + c[k]; o[1 + k] += v * t / 4; o[4 + k] += v * (a[k] * a[k] + b[k] * b[k] + c[k] * c[k] + t * t) / 20; } } return o; }
 function holesOf(s) { // where the holes are, so a tap over a small opening finds the hole and not the edge around it
   const out = [], used = new Set(); for (const r of rounds(s)) { if (!r.hole || r.cone || used.has(r.i)) continue; const f = feature(s, r.i); if (!f?.whole) continue; f.segs.forEach(g => g.faces.forEach(i => used.add(i))); const a = f.segs[0], b = f.segs.at(-1), p = z => add(f.c, f.d, z); out.push({ face: r.i, r: f.seg.r[0], d: f.d, c: p((a.z[0] + b.z[1]) / 2), ends: [[p(a.z[0]), a.r[0]], [p(b.z[1]), b.r[1]]] }); } return out; }
 const seenBy = { page: new Map() };
@@ -297,6 +309,8 @@ function matrix(s, a) { // place a solid with a 4x4 matrix (column by column) th
   if (ang > 1e-9 && size(ax) < 1e-6) { const k = [0, 1, 2].sort((i, j) => r[j][j] - r[i][i])[0]; ax = [0, 1, 2].map(i => (r[i][k] + (i === k ? 1 : 0)) / 2); } let o = s; if (ang > 1e-9) o = o.clone().rotate(ang * 180 / Math.PI, [0, 0, 0], unit(ax)); const t = [a[12], a[13], a[14]]; return size(t) > 1e-9 ? o.clone().translate(t) : o; }
 const stepOf = (s, ids) => R.exportSTEP(ids.map(id => ({ shape: last(s).get(id), ...look(s, id), color: look(s, id).color || '#c9ced6' })), { unit: 'MM', modelUnit: 'MM' }).arrayBuffer();
 
+function linker() { // steps in a list name each other's parts; swap those names for the ids they get here
+  const named = {}, of = k => { if (named[k]) return named[k]; const m = /^(.+?)(-\d.*)$/.exec(k); return m && named[m[1]] ? named[m[1]] + m[2] : k; }; return st => { if (st.b) st.b = of(st.b); if (st.ids) st.ids = st.ids.map(of); for (const k of [st.as, st.was]) if (k) named[k] = st.id; delete st.was; return st; }; }
 const jobs = {
   async start(q) { await start(q.wasm); if (!font && q.font) { await R.loadFont(q.font, 'letters'); font = true; } return {}; },
   // Read a STEP file and match its solids to what the page already shows.
@@ -316,7 +330,14 @@ const jobs = {
   settle() { return report(now); },                 // drop a preview
   do(q) { const s = tried?.key === JSON.stringify([q.step, q.index]) ? tried.state : plan(q); commit(s); return report(now); },
   run(q) { // several steps at once, as one undo
-    let s = q.fresh ? { steps: [], snaps: [], looks: {} } : now; const named = {}, known = k => named[k] ?? k; q.steps.forEach((st, i) => { st = { ...st, id: 'b' + serial + (i ? '.' + i : '') }; if (st.b) st.b = known(st.b); if (st.ids) st.ids = st.ids.map(known); if (st.as) named[st.as] = st.id; try { s = replay([...s.steps, st], s.steps.length, s); } catch (e) { stop(`Step ${i + 1}, ${TITLE[st.op] || st.op}: ${e.message}`); } }); if (q.tint) for (const id of last(s).keys()) if (!last(now).has(id)) s.looks = { ...s.looks, [id]: { color: q.tint } }; commit(s); return report(now); },
+    let s = q.fresh ? { steps: [], snaps: [], looks: {} } : now; const known = linker(); q.steps.forEach((st, i) => { st = known({ ...st, id: 'b' + serial + (i ? '.' + i : '') }); try { s = replay([...s.steps, st], s.steps.length, s); } catch (e) { stop(`Step ${i + 1}, ${TITLE[st.op] || st.op}: ${e.message}`); } }); if (q.tint) for (const id of last(s).keys()) if (!last(now).has(id)) s.looks = { ...s.looks, [id]: { color: q.tint } }; commit(s); return report(now); },
+  // Try a list of steps on its own, off to the side, and say how the part looks after each one. Steps marked soft may be left out.
+  trial(q) {
+    let m = new Map(), n = 0; const known = linker(), out = [], total = v => [...v.values()].reduce((t, s) => t + volume(s), 0); q.steps.forEach((raw, i) => { const st = known({ ...raw, id: 'w' + i }); let face = null, spots;
+      try { const f = st.op === 'edges' ? st.edges?.[0]?.face : st.op === 'hollow' ? [].concat(st.open ?? 'top')[0] : st.face; if (f || ['hole', 'stamp', 'edges'].includes(st.op)) { const s = body(m, many(m, st)[0]); try { face = frame(s, f || 'top'); } catch (e) { if (st.op !== 'edges') throw e; } if (st.op === 'hole' || st.op === 'stamp') spots = (Array.isArray(st.at?.[0]) ? st.at : [st.at]).map(at => onFace(s, { ...st, at }).at); } const was = m, now = play(m, st); if (st.soft && q.volume && Math.abs(total(now) - q.volume) >= Math.abs(total(was) - q.volume)) return; m = now; }
+      catch (e) { if (raw.soft || q.loose) { n++; return; } stop(`Step ${i + 1}, ${TITLE[st.op] || st.op}: ${e.message}`); }
+      const all = [...m.values()], b = all.map(boundsOf); out.push({ i, face, at: spots, bodies: all.length, box: [[0, 1, 2].map(k => Math.min(...b.map(v => v[0][k]))), [0, 1, 2].map(k => Math.max(...b.map(v => v[1][k])))], sig: all.map(s => meshOf(0, s).sig).reduce((t, v) => t.map((x, k) => x + v[k])) }); });
+    const pos = []; for (const s of m.values()) { const { pos: p, idx } = meshOf(0, s); for (const j of idx) pos.push(p[j * 3], p[j * 3 + 1], p[j * 3 + 2]); } return { steps: out, failed: n, pos: Float32Array.from(pos) }; },
   drop(q) { const list = now.steps.filter((_, i) => i !== q.index); commit(replay(list, q.index, now)); return report(now); },
   dress(q) { commit({ ...now, looks: { ...now.looks, [q.id]: { ...now.looks[q.id], ...q.look } } }); return report(now); },
   undo() { if (past.length) { next.push(now); now = past.pop(); } return report(now); },

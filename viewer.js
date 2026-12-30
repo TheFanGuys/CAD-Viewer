@@ -61,7 +61,7 @@ function syncBodies(list,preview){
     if(b.mesh){const g=meshGeometry(b.mesh);
       if(!p){addPart(b.name,g,color||colors[parts.length%colors.length],b.mesh.faces);p=parts.at(-1);p.body=p.file=b.id}
       else{for(const o of[...p.mesh.children]){p.mesh.remove(o);if(o===p.edges)o.geometry.dispose();o.material.dispose()}p.geo.dispose();track(g);g.computeBoundingBox();g.computeBoundingSphere();p.edges=p.caps=p.topo=null;p.mesh.geometry=p.geo=g;p.faces=b.mesh.faces;p.tris=g.index.count/3}
-      p.vol=b.mesh.volume;p.line=b.mesh.line;p.edgeAt=b.mesh.edges;p.pieces=b.mesh.pieces;p.holes=b.mesh.holes||[]}
+      p.vol=b.mesh.volume;p.line=b.mesh.line;p.edgeAt=b.mesh.edges;p.pieces=b.mesh.pieces;p.sig=b.mesh.sig;p.holes=b.mesh.holes||[]}
     if(p){p.name=b.name;if(color)p.mesh.material.color.copy(color);p.mesh.position.set(0,0,0)}}
   root.updateMatrixWorld(true);if(!preview){measureBox();mat()}else{const b=new T.Box3();for(const p of parts)b.union(p.geo.boundingBox);if(!b.isEmpty())far=Math.max(radius,b.getBoundingSphere(new T.Sphere()).radius+b.getCenter(V()).distanceTo(center))}setCut();if(!preview){listParts();facts();fitButton()}redraw()}
 function addPart(name,geo,color,faces){
@@ -340,7 +340,7 @@ async function openFiles(list,add){
       const stem=f.name.replace(/\.[^.]+$/,''),plainName=n=>!n||/^Open CASCADE STEP translator/i.test(n)||n===f.name,tone=wordColor(f.name)??colors[((add?new Set(parts.map(p=>p.file)).size:0)+list.indexOf(f))%colors.length],bare=m.every(q=>!q.color);
       const doc=++docs+'';if(/\.(step|stp)$/i.test(f.name))fresh.push([doc,f.name,keep]);
       m.forEach((q,i)=>{q.doc=doc;if(plainName(q.name))q.name=m.length>1?stem+' '+(i+1):stem;if(bare)q.color=tone;q.file=f.name});free||=!!s;remember(f.name,keep)}catch(e){bad=f.name+': '+(e?.message||'could not be read.')}
-    if(got.length){if(!add&&list.length>1&&!bad)rememberSet(list);say('Drawing…',{bar:-1});await paint();if(!add)await build.forget();fresh.forEach(a=>build.file(...a));load(got,add?fileName+' and more':list.length>1?groupName(list):list[0].name,free||(add&&canScale),add)}
+    if(got.length){if(!add&&list.length>1&&!bad)rememberSet(list);say('Drawing…',{bar:-1});await paint();if(!add)await build.forget();fresh.forEach(a=>build.file(...a));load(got,add?fileName+' and more':list.length>1?groupName(list):list[0].name,free||(add&&canScale),add);if(build.wants())setTimeout(()=>build.opened())}
   }catch(e){bad=e.message}finally{busy=false}
   say(bad,{ok:true})}
 function load(list,name,free,add){
@@ -487,7 +487,7 @@ const at=v=>{const q=v.clone().project(cam);return[(q.x+1)*stage.clientWidth/2,(
 const rayAt=(x,y)=>{ray.near=cam===ortho?-1e9:0;ray.setFromCamera(new T.Vector2(x/stage.clientWidth*2-1,1-y/stage.clientHeight*2),cam);return ray.ray.clone()};
 const build=builder({T,V,$,say,toast,paint,stage,scene,extra,clearExtra,cast,readFace,syncBodies,redraw,remember,save,len,frac,fit,views,mat,icon,el,store,at,rayAt,snapshot,toSTL,picture,stem,setName,resize,topo,room,
   parts:()=>parts,cam:()=>cam,ctl,unit:()=>unit,tab:()=>tab,box:()=>box,radius:()=>radius,cell:()=>cell,hint:t=>$('hint').textContent=t,show,measured:()=>({lines:lines.length,picks:picks.length}),name:()=>fileName,bgInk:()=>bgs[bg][3],
-  clearAll(){spinning=null;clearModel();cutAxis='';scaled=false;canScale=false;undoFit=null;turned.identity();measureBox();setCut()},
+  pickFile:()=>choose(false),fitTo:(dir,b)=>fit(dir,false,b),clearAll(){spinning=null;clearModel();cutAxis='';scaled=false;canScale=false;undoFit=null;turned.identity();measureBox();setCut()},
   flat(on){if((cam===ortho)!==on)lens()},isFlat:()=>cam===ortho,
   pan(dx,dy,k,cx,cy){const h=stage.clientHeight,a=rayAt(cx,cy).origin;if(k!==1){ortho.zoom*=k;ortho.updateProjectionMatrix()}const b=rayAt(cx,cy).origin,m=a.sub(b),u=V().setFromMatrixColumn(ortho.matrixWorld,0),v=V().setFromMatrixColumn(ortho.matrixWorld,1),f=2/(h*ortho.zoom);m.addScaledVector(u,-dx*f).addScaledVector(v,dy*f);const n=V().setFromMatrixColumn(ortho.matrixWorld,2);m.addScaledVector(n,-m.dot(n));cam.position.add(m);ctl.target.add(m);redraw()},
   makeWorker:()=>new Worker('./edit/worker.js',{type:'module'})});

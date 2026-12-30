@@ -31,11 +31,12 @@ with sync_playwright() as p:
                 pg.wait_for_timeout(40)
         elif q['glow']:pg.locator(q['glow']).first.scroll_into_view_if_needed();pg.locator(q['glow']).first.click()
         idle()
-    pg.goto(URL);pg.wait_for_function('window.cadTest');pg.wait_for_timeout(500);pg.click('#unit');pg.click('#dock [data-t=learn]');pg.wait_for_timeout(300);shot('c0-home');ids=pg.evaluate("cadTest.build.learn.lessons.map(l=>l.id)")
+    learn=lambda:(pg.click('#dock [data-t=learn]'),pg.click('.les:has-text("CAD 101")'))
+    pg.goto(URL);pg.wait_for_function('window.cadTest');pg.wait_for_timeout(500);pg.click('#unit');learn();pg.wait_for_timeout(300);shot('c0-home');ids=pg.evaluate("cadTest.build.learn.lessons.map(l=>l.id)")
     for n,i in enumerate(ids):
         if ONLY and i!=ONLY:continue
         if ONLY or pg.locator('.les').count():
-            if not pg.locator('.les').count():pg.click('#dock [data-t=learn]')
+            if not pg.locator('.les').count():learn()
             pg.locator('.les').nth(n).click()
         pg.wait_for_timeout(150);shot(f'c{n+1}-intro');pg.click('#card .hot.wide');idle();stuck='';last='';count=0
         if i=='final':
@@ -54,9 +55,9 @@ with sync_playwright() as p:
                 except Exception as e:stuck=q['say']+' '+str(e)[:300];shot('stuck-'+i);break
         pg.wait_for_timeout(900);ok('lesson '+i,not stuck and pg.is_visible('.opt'),stuck or str(where()))
         if not pg.is_visible('.opt'):
-            pg.reload();pg.wait_for_function('window.cadTest');pg.wait_for_timeout(400);pg.click('#dock [data-t=learn]');continue
+            pg.reload();pg.wait_for_function('window.cadTest');pg.wait_for_timeout(400);learn();continue
         pg.locator('.opt[data-right="0"]').first.click();ok('  wrong answer is not passed',pg.locator('.opt.wrong').count()==1);pg.click('.opt[data-right="1"]');pg.wait_for_timeout(80);shot(f'c{n+1}-quiz')
         if i=='final':pg.click('#card button:has-text("Finish")');pg.wait_for_timeout(200);shot('c-end');ok('course is marked done','finished the course' in pg.inner_text('#card'),pg.inner_text('#card')[:200]);ok('units go back',pg.inner_text('#unit')=='in',pg.inner_text('#unit'))
         elif not ONLY:pg.click('#card button:has-text("Next lesson")')
-    if not ONLY:pg.reload();pg.wait_for_function('window.cadTest');pg.wait_for_timeout(300);pg.click('#dock [data-t=learn]');ok('progress is remembered',pg.locator('.les.did').count()==len(ids),pg.locator('.les.did').count())
+    if not ONLY:pg.reload();pg.wait_for_function('window.cadTest');pg.wait_for_timeout(300);learn();ok('progress is remembered',pg.locator('.les.did').count()==len(ids),pg.locator('.les.did').count())
     ok('no page errors',not errs,errs[:4]);print('\n%d failed'%len(bad));sys.exit(bool(bad))
