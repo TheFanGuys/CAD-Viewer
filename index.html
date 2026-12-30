@@ -1,102 +1,102 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>CAD Viewer</title>
-<meta name="claude:search" content="A 3D CAD viewer and simple CAD editor that opens STEP, IGES, STL, 3MF, OBJ, PLY and GLB files in the browser. Spin the part, tap holes for diameter, measure distances, cut through it, hide parts and check size and weight. Deep blue drawing-board look with white controls. Also called a 3D model viewer, STEP viewer or STL viewer.">
+<meta name="claude:search" content="A touch CAD app that runs in the browser. Make 3D parts from blocks, sketches or plain words, drag arrows to size them, add holes, text and rounded edges, change any earlier step, and open or save STEP, STL and 3MF. Bright blue cutting mat with chunky white keys. Also called a 3D modeler, STEP editor or STL viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#122a78">
+<meta name="theme-color" content="#2448c4">
 <link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
-@font-face{font-family:Barlow;src:url(./fonts/barlow-400.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:Barlow;src:url(./fonts/barlow-500.woff2) format("woff2");font-weight:500;font-display:swap}
-@font-face{font-family:Barlow;src:url(./fonts/barlow-600.woff2) format("woff2");font-weight:600;font-display:swap}
-@font-face{font-family:Barlow;src:url(./fonts/barlow-700.woff2) format("woff2");font-weight:700;font-display:swap}
-:root{color-scheme:light;--blue:#1c3da6;--deep:#122a78;--ink:#101a3a;--soft:#53608a;--line:#d5dbec;--mark:#ffd21f}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--blue);color:var(--ink);font:500 16px/1.4 Barlow,"Helvetica Neue",Arial,sans-serif;overflow:hidden;
- display:grid;grid-template:"top" auto "stage" minmax(0,1fr) "sheet" auto "tabs" auto/minmax(0,1fr)}
-button,select,input{font:inherit;color:inherit}
-button{min-height:44px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:0 14px;cursor:pointer;font-weight:600;touch-action:manipulation}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--mark);outline-offset:1px;box-shadow:0 0 0 1px var(--ink)}
-button.on{background:var(--blue);border-color:var(--blue);color:#fff}
-button:disabled{opacity:.45;cursor:default}
-[hidden]{display:none!important}
+@font-face{font-family:Fredoka;src:url(./fonts/fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
+:root{color-scheme:light;--ink:#17224d;--soft:#56628f;--line:#dbe2fa;--key:#fff;--lip:#bcc8f2;--paper:#fff;--hot:#ff6b1a;--hotlip:#c94a06;--sun:#ffd21f;--sky:#3aa6ff;--mint:#2fc58b;--berry:#f0476c;--grape:#9b7bff;--pad:max(10px,env(safe-area-inset-left,0px))}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:#2448c4;color:var(--ink);font:500 16px/1.35 Fredoka,"Arial Rounded MT Bold","Helvetica Neue",Arial,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+button,select,input,textarea{font:inherit;color:inherit}input,textarea{-webkit-user-select:text;user-select:text}
+/* every button is a chunky key that presses down */
+button{min-height:44px;border:0;background:var(--key);border-radius:13px;padding:0 14px;cursor:pointer;font-weight:600;touch-action:manipulation;box-shadow:0 3px 0 var(--lip);transition:transform .07s,box-shadow .07s;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 var(--lip)}button:disabled{opacity:.42;cursor:default}
+button.on{background:var(--sun);box-shadow:0 3px 0 #d9a800}button.hot{background:var(--hot);color:#fff;box-shadow:0 3px 0 var(--hotlip)}button.hot:active:not(:disabled){box-shadow:none}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+svg{flex:none}button svg,.ic svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}svg .f{fill:var(--hue,var(--sun))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
 <style>
-#top{grid-area:top;display:flex;align-items:center;gap:10px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));background:var(--deep);color:#fff}
-#top h1{font-size:19px;line-height:1.1;margin:0;font-weight:700}
-#fname{font-size:14px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#top div{flex:1}
-#unit{background:transparent;color:#fff;border-color:#ffffff66;min-width:58px}
-#open{background:var(--mark);border-color:var(--mark);color:var(--ink)}
+#stage{position:fixed;inset:0;overflow:hidden;background:#2448c4}#stage canvas{position:absolute;inset:0;display:block;touch-action:none}
+#marks,#sk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#marks text{font:600 15px Fredoka,Arial,sans-serif;fill:#17224d;text-anchor:middle;dominant-baseline:central}
+#sk{touch-action:none}#sk.live{pointer-events:auto}#sk text{font:600 14px Fredoka,Arial,sans-serif;text-anchor:middle;dominant-baseline:central}
+#stage.drop{outline:5px dashed var(--sun);outline-offset:-14px}
+#hint{position:absolute;left:var(--pad);right:112px;margin:0;color:#fff;font-size:15px;text-shadow:0 1px 4px #0a154088;pointer-events:none}[data-bg=paper] #hint{color:var(--ink);text-shadow:none}
+/* drag handles that float on the part */
+.grip{position:absolute;left:0;top:0;width:52px;height:52px;margin:-26px;touch-action:none;cursor:grab;display:grid;place-items:center;will-change:transform}
+.grip svg{width:44px;height:44px;overflow:visible;filter:drop-shadow(0 3px 0 #17224d66)}.grip.held svg{scale:1.18}.grip span{position:absolute;top:-20px;white-space:nowrap;background:var(--sun);border-radius:99px;padding:2px 10px;font-size:15px;font-weight:600;pointer-events:none}
+#top{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:max(8px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 6px var(--pad);pointer-events:none}#top>*{pointer-events:auto}
+#fname{flex:1;color:#fff;font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none;box-shadow:none;justify-content:flex-start;padding:0 4px;display:block;text-align:left}[data-bg=paper] #fname{color:var(--ink)}
+#top button:not(#fname){padding:0;width:46px}#unit{font-size:15px}
+#side{position:fixed;right:10px;display:grid;gap:9px}#side button{width:44px;padding:0}
+#toast{position:fixed;left:50%;top:92px;translate:-50% 0;background:var(--ink);color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;max-width:86vw;text-align:center;animation:drop .25s cubic-bezier(.3,1.6,.6,1)}@keyframes drop{from{transform:translateY(-16px);opacity:0}}
+#msg{position:fixed;left:50%;top:44%;translate:-50% -50%;width:min(86vw,350px);background:var(--paper);border-radius:22px;padding:20px;text-align:center;box-shadow:0 6px 0 var(--lip);z-index:9;font-weight:600}
+#msg progress{width:100%;height:14px;margin-top:14px;accent-color:var(--hot)}#msg button{margin:14px auto 0;display:flex}
 </style>
-<header id="top"><div><h1>CAD Viewer</h1><p id="fname" style="margin:2px 0 0">Loading the 3D view…</p></div>
-<button id="unit" aria-label="Switch units">mm</button><button id="open">Open file</button></header>
+<main id="stage"><svg id="marks" aria-hidden="true"></svg><svg id="sk" aria-label="Sketch"></svg><div id="grips"></div><p id="hint" aria-live="polite"></p></main>
+<header id="top"><button id="fname" aria-label="Rename">Loading…</button><button id="undo" data-i="undo" aria-label="Undo" disabled></button><button id="redo" data-i="redo" aria-label="Redo" disabled></button><button id="unit" aria-label="Switch units">mm</button><button id="share" class="hot" data-i="share" aria-label="Save or share"></button></header>
+<div id="side"><button id="fit" data-i="fit" aria-label="Fit to screen"></button><button id="over" data-i="turn" aria-label="Turn over"></button></div>
+<div id="toast" role="status" hidden></div>
+<div id="msg" role="status" hidden><span id="msgt"></span><progress id="bar" max="1" hidden></progress><button id="msgx" class="hot" hidden>OK</button></div>
 
 <style>
-#stage{grid-area:stage;position:relative;overflow:hidden;background:var(--blue)}
-#stage canvas{position:absolute;inset:0;display:block;touch-action:none}
-#marks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#marks text{font:700 15px Barlow,Arial,sans-serif;fill:#101a3a;text-anchor:middle;dominant-baseline:central}
-#msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,360px);background:#fff;border-radius:12px;padding:18px;text-align:center}
-#msg progress{width:100%;height:10px;margin-top:12px;accent-color:var(--blue)}
-#msg button{display:block;margin:12px auto 0}
-#hint{position:absolute;left:12px;right:112px;top:12px;color:#fff;font-size:15px;text-shadow:0 1px 3px #0008;pointer-events:none;margin:0}
-#fit{position:absolute;right:12px;bottom:12px}#over{position:absolute;left:12px;bottom:12px}
-#stage.drop{outline:4px dashed var(--mark);outline-offset:-10px}
+#bottom{position:fixed;left:0;right:0;bottom:0;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+#dockwrap{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:3px var(--pad) 6px;scrollbar-width:none;overscroll-behavior-x:contain}.strip::-webkit-scrollbar{display:none}
+#dock button{flex:none;width:74px;min-height:70px;flex-direction:column;gap:2px;padding:6px 2px 5px;font-size:13.5px;line-height:1.05;border-radius:17px;box-shadow:0 5px 0 var(--lip)}#dock button:active{transform:translateY(5px);box-shadow:none}
+#dock button svg{width:32px;height:32px}#dock hr{flex:none;width:3px;margin:12px 2px;border:0;border-radius:9px;background:#ffffff66}#dock .tell{background:var(--sun);box-shadow:0 5px 0 #d9a800;--hue:#fff}
+#time{align-items:center;padding-bottom:4px}#time button{flex:none;min-height:36px;padding:0 11px 0 8px;font-size:14px;border-radius:99px;box-shadow:0 2px 0 var(--lip);font-weight:500}#time button svg{width:19px;height:19px}#time button.now{background:var(--sun)}
+#card{background:var(--paper);border-radius:22px;margin:0 var(--pad);box-shadow:0 5px 0 var(--lip);overflow:hidden;animation:pop .22s cubic-bezier(.3,1.5,.6,1)}@keyframes pop{from{transform:translateY(24px) scale(.97);opacity:.4}}
+.head{display:flex;align-items:center;gap:8px;padding:9px 10px 4px}.head b{flex:1;font-size:19px;font-weight:600;display:flex;align-items:center;gap:8px;line-height:1.1}.head b svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}.head button{width:52px;padding:0;min-height:46px}.head .go{width:66px}#cno,#skno,#skundo{background:#eef2ff}
+#cerr{color:#c3203f;font-size:15px;margin:0;padding:0 14px 6px;font-weight:600}.wait #cwait{opacity:1}#cwait{opacity:0;width:16px;height:16px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--hot);animation:turn .7s linear infinite;transition:opacity .2s .25s}@keyframes turn{to{rotate:360deg}}
+.body{padding:4px 12px 14px;max-height:min(33dvh,300px);overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 10px;align-items:end}.wide{grid-column:1/-1}.body p{margin:0}
+.num>span,.pick>span{display:block;font-size:14px;color:var(--soft);margin:0 0 3px 3px;line-height:1.15}.num>span{cursor:ew-resize;touch-action:none}.num>div{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;background:#eef2ff;border-radius:13px;padding:3px}.num button{padding:0;min-height:40px;border-radius:10px;box-shadow:0 2px 0 var(--lip);font-size:22px}
+input,textarea,select{border:0;background:#eef2ff;border-radius:13px;min-height:46px;padding:0 12px;font-size:17px;font-weight:600;width:100%}.num input{background:none;text-align:center;min-height:40px;padding:0}.num input[aria-invalid=true]{color:#c3203f}textarea{padding:11px 13px;font-weight:500;line-height:1.35;resize:none;display:block}
+.segs{display:flex;gap:4px;background:#eef2ff;border-radius:14px;padding:4px;flex-wrap:wrap}.segs button{flex:1 1 auto;min-height:40px;box-shadow:none;background:none;padding:0 9px;font-size:15px;border-radius:11px}.segs button.on{background:#fff;box-shadow:0 2px 0 var(--lip)}
+.chk{display:flex;align-items:center;gap:11px;min-height:44px;font-weight:600}.chk input{appearance:none;width:52px;height:31px;min-height:0;border-radius:99px;background:#cfd8f7;padding:0;position:relative;transition:background .15s;flex:none;cursor:pointer}.chk input::after{content:"";position:absolute;width:25px;height:25px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}.chk input:checked{background:var(--mint)}.chk input:checked::after{left:24px}
+.dots{display:flex;flex-wrap:wrap;gap:9px}.dots button{width:44px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 3px #0001,0 3px 0 var(--lip)}.dots button.on{box-shadow:inset 0 0 0 4px var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.tiles button{flex-direction:column;min-height:82px;padding:8px 4px;font-size:14px;line-height:1.1;gap:4px;background:#eef2ff}.tiles button svg{width:34px;height:34px}
+.sub{color:var(--soft);font-size:15px;font-weight:500}
+#tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--paper);padding:5px max(4px,env(safe-area-inset-right,0px)) max(5px,env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));border-radius:20px 20px 0 0}
+#tabs button{box-shadow:none;background:none;flex-direction:column;gap:0;font-size:13px;min-height:52px;padding:0;color:var(--soft);--hue:#dbe2fa}#tabs button:active{transform:scale(.93)}#tabs button[aria-selected=true]{color:var(--ink);--hue:var(--hot);font-weight:600}
 </style>
-<main id="stage"><svg id="marks" aria-hidden="true"></svg><p id="hint" aria-live="polite"></p>
-<button id="over">Turn over</button><button id="fit">Fit</button><div id="msg" role="status" hidden><span id="msgt"></span><progress id="bar" max="1" hidden></progress><button id="msgx" hidden>OK</button></div></main>
+<div id="bottom">
+<div id="dockwrap"><div id="time" class="strip" aria-label="Steps" hidden></div><section id="card" hidden></section><div id="dock" class="strip" role="toolbar" aria-label="Tools"></div></div>
 
 <style>
-#sheet{grid-area:sheet;background:#fff;padding:14px 16px;max-height:42dvh;overflow-y:auto;overscroll-behavior:contain}
-#sheet section>*{margin:0 0 12px}#sheet section>:last-child{margin-bottom:0}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.seg button{padding:0 4px;font-size:15px}#dirs{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}
-.lab{font-size:14px;color:var(--soft);margin-bottom:4px!important}
-.big{font-size:30px;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
-.sub{color:var(--soft);font-size:15px}
-input[type=range]{width:100%;height:32px;accent-color:var(--blue);margin:0}
-input[type=text],select{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:#fff;font-size:16px}
-ul{list-style:none;padding:0}li{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:4px 0}
-li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;text-align:left;padding:0 4px;font-weight:500}
-li .n span,li .n small{display:block;overflow:hidden;text-overflow:ellipsis}li .n small{font-size:13px;color:var(--soft);font-weight:400}li.pick .n{font-weight:700;color:var(--blue)}li i{width:16px;height:16px;border-radius:4px;flex:none;border:1px solid #0003}
-li button.s{padding:0 10px;font-size:14px}
-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px}dt{color:var(--soft)}dd{margin:0;text-align:right;font-weight:600}
-#tabs{grid-area:tabs;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--deep);padding-bottom:env(safe-area-inset-bottom,0px)}
-#tabs button{border:0;border-radius:0;background:transparent;color:#d3dcff;font-size:13.5px;padding:0;min-height:52px}
-#tabs button[aria-selected=true]{background:#fff;color:var(--ink);font-weight:700}
-@media(min-width:860px){body{grid-template:"top top" auto "tabs stage" auto "sheet stage" minmax(0,1fr)/360px minmax(0,1fr)}#sheet{max-height:none}}
-#ebody>*{margin:0 0 12px}#ebody .big{font-size:24px;margin-bottom:4px}.acts{display:flex;flex-wrap:wrap;gap:6px}.acts button{padding:0 12px;font-size:15px}
-#eform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:end}#eform label span{display:block;font-size:14px;color:var(--soft);margin-bottom:3px;line-height:1.2}#eform input[type=text],#eform select{width:100%}#eform [aria-invalid=true]{border-color:#c62828;background:#fff1f0}
-#eform .chk{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--blue)}.gorow{grid-column:1/-1;display:flex;gap:8px;position:sticky;bottom:-14px;background:#fff;padding:8px 0 14px;z-index:1}#ego{flex:1}
-.pad{grid-column:1/-1;display:grid;gap:8px}.pad svg{width:100%;max-width:340px;margin:auto;touch-action:none;display:block;border-radius:8px}.pad p{margin:0}.pad .row label{flex:1}
+#sheet{background:var(--paper);border-radius:22px;margin:0 var(--pad);padding:14px;max-height:44dvh;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 5px 0 var(--lip)}#sheet section>*{margin:0 0 13px}#sheet section>:last-child{margin-bottom:0}#sheet button:not(.on):not(.hot){background:#eef2ff}#sheet #plist .n{background:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lab{font-size:15px;color:var(--soft);margin-bottom:5px!important;display:block}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.seg button{padding:0 3px;font-size:15px;background:#eef2ff}.seg button.on{background:var(--sun)}
+.big{font-size:27px;font-weight:600;line-height:1.1;overflow-wrap:anywhere}
+input[type=range]{height:34px;min-height:0;padding:0;background:none;accent-color:var(--hot);margin:0}
+#sheet ul{list-style:none;padding:0}#plist li{display:flex;gap:7px;align-items:center;padding:5px 0}#plist .n{flex:1;box-shadow:none;background:none;padding:0 2px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}#plist li.pick .n{color:#c94a06}#plist li i{width:24px;height:24px;border-radius:50%;flex:none;border:2px solid #0001}#sheet button.s{padding:0 11px;font-size:14px;background:#eef2ff;min-height:40px}
+#rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px 10px}#rlist li{position:relative}#rlist .n{width:100%;display:block;padding:0 0 7px;background:#eef2ff;overflow:hidden;line-height:1.15}#rlist .n i{display:grid;place-items:center;aspect-ratio:1.15;background:#2f5ff0;color:#fff;margin-bottom:6px}#rlist .n i img{width:100%;height:100%;object-fit:cover}#rlist .n span,#rlist .n small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 7px;font-size:14px}#rlist .n small{font-size:13px;color:var(--soft);font-weight:500}#rlist .s{position:absolute;right:5px;top:5px;width:32px;min-height:32px;padding:0;background:#fff;box-shadow:none}
+#facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 16px}dt{color:var(--soft)}dd{margin:0;text-align:right;font-weight:600}
+@media(min-width:860px){#bottom{grid-template-columns:minmax(0,1fr)}#sheet{position:fixed;left:12px;top:70px;bottom:78px;width:350px;margin:0;max-height:none}#dockwrap{justify-self:center;width:min(100%,980px)}#card{justify-self:center;width:min(100%,470px)}.strip{justify-content:safe center}#tabs{justify-self:center;width:470px}body:has(#sheet:not([hidden])) #dockwrap{margin-left:370px;width:auto}body:has(#sheet:not([hidden])) #hint{left:380px}}
 </style>
-<div id="sheet">
-<section data-p="files"><div class="row"><button id="pick" class="on">Choose a file</button><button id="add">Add to this model</button></div>
+<div id="sheet" hidden>
+<section data-p="files" hidden><div class="row"><button id="new" class="on" data-i="block">New part</button><button id="pick" class="hot" data-i="files">Open a file</button><button id="add">Add to this one</button></div>
 <p class="sub">Opens STEP, IGES, STL, 3MF, OBJ, PLY and GLB. Pick several at once and it puts them together.</p>
-<div id="recent" hidden><p class="lab">Recent work</p><ul id="rlist"></ul><p class="sub">Saved only in this browser on this device. Keep your originals.</p></div>
-<button id="demo">Open the sample part</button></section>
-<section data-p="view" hidden><p class="lab">Look from</p><div class="seg" id="dirs"></div>
-<p class="lab">Show as</p><div class="seg" id="modes"></div>
-<p class="lab">Lens and background</p><div class="row"><button id="lens">Flat view (no perspective)</button><button id="bg">Background: blue</button></div></section>
-<section data-p="measure" hidden><div class="seg" id="mm"><button data-m="face" class="on">Holes and faces</button><button data-m="dist">Point to point</button></div>
-<div aria-live="polite"><p class="big" id="mbig" style="margin:0"></p><p class="sub" id="msub" style="margin:4px 0 0"></p></div>
-<div class="row"><button id="undo" disabled>Undo last</button><button id="clear" disabled>Clear all</button></div></section>
-<section data-p="edit" hidden><div class="row"><button id="enew">New part</button><button id="eundo" disabled>Undo</button><button id="eredo" disabled>Redo</button><button id="esave" disabled>Save STEP</button></div><div id="ebody"></div></section>
-<section data-p="cut" hidden><div class="seg" id="axes"><button data-a="" class="on">No cut</button><button data-a="x">Side</button><button data-a="y">Front</button><button data-a="z">Top</button></div>
-<div id="cutc" hidden><label class="lab" for="cpos">Cut position: <b id="cval"></b></label><input type="range" id="cpos" min="0" max="1000" value="500"><button id="flip">Flip side</button></div></section>
-<section data-p="parts" hidden><div id="fitrow" hidden><button id="asm" class="on">Put parts together</button><p class="sub" style="margin:6px 0 0">A best guess from the shapes. Check it before you trust it.</p></div><div class="row"><button id="all">Show all</button><span class="sub" id="pcount"></span></div>
-<div id="expl"><label class="lab" for="ex">Pull parts apart</label><input type="range" id="ex" min="0" max="200" value="0"></div><ul id="plist"></ul></section>
-<section data-p="info" hidden><dl id="facts"></dl>
-<div><label class="lab" for="mat">Material, for weight</label><br><select id="mat"></select></div>
+<div id="recent" hidden><p class="lab">Recent work, saved only on this device</p><ul id="rlist"></ul></div>
+<button id="demo">Show the sample fan</button></section>
+<section data-p="look" hidden><p class="lab">Look from</p><div class="seg" id="dirs"></div><p class="lab">Show as</p><div class="seg" id="modes"></div>
+<p class="lab">Cut it open</p><div class="seg" id="axes"><button data-a="" class="on">No cut</button><button data-a="x">Side</button><button data-a="y">Front</button><button data-a="z">Top</button></div>
+<div id="cutc" hidden><label class="lab" for="cpos">Cut position: <b id="cval"></b></label><input type="range" id="cpos" min="0" max="1000" value="500"><button id="flip">Flip side</button></div>
+<div id="expl"><label class="lab" for="ex">Pull parts apart</label><input type="range" id="ex" min="0" max="200" value="0"></div>
+<p class="lab">Table</p><div class="seg" id="bgs"><button data-b="blue">Blue</button><button data-b="paper">White</button><button data-b="night">Night</button></div><div class="row"><button id="matb">Cutting mat</button><button id="lens">Flat view</button></div></section>
+<section data-p="measure" hidden><div class="seg" id="mm" style="grid-template-columns:1fr 1fr"><button data-m="face" class="on">Holes and faces</button><button data-m="dist">Point to point</button></div>
+<div aria-live="polite"><p class="big" id="mbig" style="margin:0"></p><p class="sub" id="msub" style="margin:4px 0 0"></p></div><div class="row"><button id="mundo" disabled>Undo last</button><button id="clear" disabled>Clear all</button></div></section>
+<section data-p="parts" hidden><div id="fitrow" hidden><button id="asm" class="on">Put parts together</button><p class="sub" style="margin:8px 0 0">A best guess from the shapes. Check it before you trust it.</p></div>
+<div class="row"><button id="all">Show all</button><span class="sub" id="pcount"></span></div><ul id="plist"></ul><dl id="facts"></dl>
+<div><label class="lab" for="mat">Material, for weight</label><select id="mat"></select></div>
 <div id="fixu" class="row"><span class="sub">Wrong size? This file type may not store units.</span><button id="toin">File was in inches</button></div>
-<div><p class="lab">Turn the model</p><div class="seg"><button data-r="x">Tip forward</button><button data-r="y">Tip sideways</button><button data-r="z">Spin</button></div></div>
-<div class="row"><button id="stl">Save as STL</button><button id="png">Save picture</button></div></section>
+<div><p class="lab">Turn everything</p><div class="seg" style="grid-template-columns:repeat(3,1fr)"><button data-r="x">Tip forward</button><button data-r="y">Tip sideways</button><button data-r="z">Spin</button></div></div></section>
 </div>
-<nav id="tabs" role="tablist"></nav>
+<nav id="tabs" role="tablist"></nav></div>
 <input type="file" id="file" multiple hidden>
 
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/"}}</script>
@@ -104,452 +104,5 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px}dt{color:v
 // Shown if the 3D library never arrives.
 window.lateTimer=setTimeout(()=>{const m=document.getElementById('msg');m.hidden=false;document.getElementById('msgt').textContent='The 3D view has not loaded. Check your connection, then reload.'},20000);
 </script>
-<script type="module">
-import * as T from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {editor} from './edit.js';
-clearTimeout(window.lateTimer);
-const $=i=>document.getElementById(i), V=(x,y,z)=>new T.Vector3(x,y,z);
-$('msg').hidden=true;
-const store={get(k,d){try{return localStorage.getItem('cad-'+k)??d}catch{return d}},set(k,v){try{localStorage.setItem('cad-'+k,v)}catch{}}};
-
-// ---------- messages ----------
-function say(t,{bar=null,ok=false}={}){$('msg').hidden=!t;$('msgt').textContent=t||'';$('bar').hidden=bar===null;if(bar!==null){if(bar<0)$('bar').removeAttribute('value');else $('bar').value=bar}$('msgx').hidden=!ok}
-$('msgx').onclick=()=>say('');
-const paint=()=>new Promise(r=>setTimeout(r,40));
-
-// ---------- scene (Z is up, millimetres) ----------
-let renderer;
-try{renderer=new T.WebGLRenderer({antialias:true,stencil:true,preserveDrawingBuffer:false})}
-catch(e){say('This browser has 3D graphics turned off, so the model cannot be drawn.');throw e}
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.autoClear=false;renderer.localClippingEnabled=true;
-const stage=$('stage');stage.prepend(renderer.domElement);
-const canvas=renderer.domElement, scene=new T.Scene(), root=new T.Group(), extra=new T.Group();
-scene.add(root,extra,new T.HemisphereLight(0xffffff,0x8892b0,1.7));
-const sun=new T.DirectionalLight(0xffffff,2);scene.add(sun,sun.target);
-const persp=new T.PerspectiveCamera(32,1,1,1e4), ortho=new T.OrthographicCamera(-1,1,1,-1,.1,1e4);
-persp.up.set(0,0,1);ortho.up.set(0,0,1);persp.position.set(200,-300,200);
-let cam=persp;
-const ctl=new OrbitControls(cam,canvas);ctl.enableDamping=false;ctl.zoomToCursor=true;
-let dirty=true;const redraw=()=>{dirty=true};ctl.addEventListener('change',redraw);
-const bgs={blue:0x1c3da6,white:0xf4f5f8,black:0x14151a};
-let bg=store.get('bg','blue');if(!bgs[bg])bg='blue';
-
-// ---------- model state ----------
-let parts=[],box=new T.Box3(),center=V(0,0,0),radius=100,mode='edges',unit=store.get('unit','mm'),fileName='',canScale=false,scaled=false,tab='files';
-const colors=[0xc9ced6,0xe39a5b,0x8fb7c9,0xd9c27a,0xa9b48f,0xc79aa6,0x9d9fc4];
-const plane=new T.Plane(V(-1,0,0),0);let cutAxis='',cutFlip=false;
-
-const fx=(n,d)=>n.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
-function frac(inch){let n=Math.round(inch*16);if(!n)return'';const w=Math.floor(n/16);n%=16;let d=16;while(n&&n%2===0){n/=2;d/=2}return [w||'',n?n+'/'+d:''].filter(String).join(' ')+' in'}
-const mmT=v=>fx(v,2)+' mm', inT=v=>fx(v/25.4,3)+' in';
-const len=v=>unit==='mm'?mmT(v):inT(v);
-const other=v=>{const f=frac(v/25.4);return(unit==='mm'?inT(v):mmT(v))+(f?', about '+f:'')};
-
-// Every move or turn of a part is also kept in geo.xf, so edits can be made in the file's own position.
-function track(geo){geo.xf=new T.Matrix4();const go=geo.applyMatrix4;geo.applyMatrix4=function(m){this.xf.premultiply(m);return go.call(this,m)}}
-function replaceGeometry(p,geo,faces,vol){const xf=p.geo.xf.clone();track(geo);geo.applyMatrix4(xf);geo.computeBoundingBox();geo.computeBoundingSphere();for(const o of[...p.mesh.children]){p.mesh.remove(o);if(o===p.edges)o.geometry.dispose();o.material.dispose()}p.geo.dispose();p.edges=p.caps=p.topo=null;p.mesh.geometry=p.geo=geo;p.faces=faces;p.tris=geo.index.count/3;p.vol=vol;measureBox();explode();facts()}
-function removePart(p){p.mesh.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});root.remove(p.mesh);parts=parts.filter(q=>q!==p);measureBox();explode();listParts();facts();fitButton()}
-function addPart(name,geo,color,faces){
-  geo.computeBoundingBox();geo.computeBoundingSphere();track(geo);
-  const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.55,metalness:.12,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
-  m.renderOrder=3;root.add(m);
-  parts.push({name:name||'Part '+(parts.length+1),mesh:m,geo,faces:faces?.length?faces:null,tris:(geo.index?geo.index.count:geo.attributes.position.count)/3,topo:null,show:true,first:geo.boundingBox.clone()});
-}
-function clearModel(){for(const p of parts){p.mesh.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});root.remove(p.mesh)}parts=[];clearMarks()}
-function edgesFor(p){
-  if(p.edges||p.tris>350000)return;
-  p.edges=new T.LineSegments(new T.EdgesGeometry(p.geo,28),new T.LineBasicMaterial({color:0x0b1230}));p.edges.renderOrder=4;p.mesh.add(p.edges)}
-function stencilFor(p){
-  if(p.caps)return;
-  p.caps=[[T.BackSide,T.IncrementWrapStencilOp],[T.FrontSide,T.DecrementWrapStencilOp]].map(([side,op])=>{
-    const m=new T.Mesh(p.geo,new T.MeshBasicMaterial({side,depthWrite:false,depthTest:false,colorWrite:false,stencilWrite:true,stencilFunc:T.AlwaysStencilFunc,stencilFail:op,stencilZFail:op,stencilZPass:op,clippingPlanes:[plane]}));
-    m.renderOrder=1;m.userData.cap=true;p.mesh.add(m);return m})}
-const hatch=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#ffd21f';g.fillRect(0,0,64,64);g.strokeStyle='#8a6a00';g.lineWidth=6;for(const o of[-64,0,64]){g.beginPath();g.moveTo(o,64);g.lineTo(o+64,0);g.stroke()}const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t})();
-const cap=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:hatch,side:T.DoubleSide,stencilWrite:true,stencilRef:0,stencilFunc:T.NotEqualStencilFunc,stencilFail:T.ReplaceStencilOp,stencilZFail:T.ReplaceStencilOp,stencilZPass:T.ReplaceStencilOp}));
-cap.renderOrder=2;cap.onAfterRender=r=>r.clearStencil();cap.visible=false;scene.add(cap);
-
-function style(){
-  const clip=cutAxis?[plane]:[];
-  for(const p of parts){
-    const m=p.mesh.material;p.mesh.visible=p.show;
-    m.wireframe=mode==='wire';m.transparent=mode==='xray';m.opacity=mode==='xray'?.28:1;m.depthWrite=mode!=='xray';m.clippingPlanes=clip;m.needsUpdate=true;
-    if(mode==='edges'||mode==='xray')edgesFor(p);
-    if(p.edges){p.edges.visible=mode==='edges'||mode==='xray';p.edges.material.clippingPlanes=clip;p.edges.material.needsUpdate=true}
-    if(cutAxis)stencilFor(p);
-    p.caps?.forEach(c=>c.visible=!!cutAxis&&mode!=='xray'&&mode!=='wire');
-  }
-  cap.visible=!!cutAxis&&mode!=='xray'&&mode!=='wire';redraw()}
-function measureBox(){box.makeEmpty();for(const p of parts)box.union(p.geo.boundingBox);if(box.isEmpty())box.set(V(-1,-1,-1),V(1,1,1));box.getCenter(center);radius=Math.max(box.getSize(V()).length()/2,.001)}
-function explode(){const k=$('ex').value/100,us=pieces();for(const u of us)for(const p of u.parts)p.mesh.position.copy((us.length>1?u.box:p.geo.boundingBox).getCenter(V()).sub(center).multiplyScalar(k));root.updateMatrixWorld(true);clearMarks();setCut();redraw()}
-function shown(){const b=new T.Box3();root.updateMatrixWorld(true);for(const p of parts)if(p.show)b.union(p.geo.boundingBox.clone().translate(p.mesh.position));return b.isEmpty()?box.clone():b}
-function setCut(){
-  $('cutc').hidden=!cutAxis;for(const b of $('axes').children)b.classList.toggle('on',b.dataset.a===cutAxis);
-  if(cutAxis){const b=shown(),t=$('cpos').value/1000,lo=b.min[cutAxis],hi=b.max[cutAxis],at=lo+(hi-lo)*Math.min(.9995,Math.max(.0005,t)),s=cutFlip?1:-1;
-    plane.normal.set(0,0,0);plane.normal[cutAxis]=s;plane.constant=-s*at;
-    $('cval').textContent=len(at-lo)+' in from the edge';
-    const size=radius*6;cap.scale.setScalar(size);hatch.repeat.setScalar(120);cap.position.copy(b.getCenter(V()));cap.position[cutAxis]=at;cap.quaternion.setFromUnitVectors(V(0,0,1),plane.normal)}
-  style()}
-
-// ---------- camera ----------
-let fly=null;const still=matchMedia('(prefers-reduced-motion:reduce)');
-function fit(dir,quick){
-  const b=shown(),c=b.getCenter(V()),r=Math.max(b.getSize(V()).length()/2,.001);
-  const d=(dir||cam.position.clone().sub(ctl.target)).normalize(),asp=persp.aspect,half=T.MathUtils.degToRad(persp.fov/2);
-  const dist=r*1.04/Math.sin(Math.atan(Math.tan(half)*Math.min(1,asp)));
-  const zoom=1/(r*1.06/Math.min(1,asp));
-  const to={p:c.clone().addScaledVector(d,dist),t:c,z:zoom};
-  if(quick||still.matches){cam.position.copy(to.p);ctl.target.copy(to.t);ortho.zoom=to.z;ortho.updateProjectionMatrix();fly=null;ctl.update();redraw();return}
-  fly={s:performance.now(),d0:cam.position.clone().sub(ctl.target),d1:to.p.clone().sub(to.t),t0:ctl.target.clone(),t1:to.t,z0:ortho.zoom,z1:to.z}}
-function stepFly(n){
-  const k=Math.min(1,(n-fly.s)/320),e=k*k*(3-2*k);
-  ctl.target.lerpVectors(fly.t0,fly.t1,e);
-  const L=T.MathUtils.lerp(fly.d0.length(),fly.d1.length(),e),d=fly.d0.clone().normalize().lerp(fly.d1.clone().normalize(),e);
-  if(d.length()<.05)d.set(0,-.05,.1);
-  cam.position.copy(ctl.target).addScaledVector(d.normalize(),L);
-  ortho.zoom=T.MathUtils.lerp(fly.z0,fly.z1,e);ortho.updateProjectionMatrix();if(k>=1)fly=null;ctl.update();dirty=true}
-const views={Front:V(0,-1,0),Back:V(0,1,0),Left:V(-1,0,0),Right:V(1,0,0),Top:V(0,-.0008,1),Bottom:V(0,.0008,-1),Corner:V(.75,-1,.7)};
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h);persp.aspect=w/h;persp.updateProjectionMatrix();ortho.left=-w/h;ortho.right=w/h;ortho.updateProjectionMatrix();redraw()}
-const sized=new ResizeObserver(resize);sized.observe(stage);
-
-// ---------- view cube ----------
-const cubeScene=new T.Scene(),cubeCam=new T.OrthographicCamera(-1.05,1.05,1.05,-1.05,.1,10),CUBE=92;cubeCam.up.set(0,0,1);
-const face=t=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,128,128);g.strokeStyle='#122a78';g.lineWidth=6;g.strokeRect(3,3,122,122);g.fillStyle='#122a78';g.font='700 34px Barlow, Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(t,64,66);const x=new T.CanvasTexture(c);x.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:x})};
-const cubeNames=['Right','Left','Top','Bottom','Front','Back'];
-const cube=new T.Mesh(new T.BoxGeometry(1.1,1.1,1.1),cubeNames.map(face));cube.rotation.x=Math.PI/2;cubeScene.add(cube);
-document.fonts?.ready.then(()=>{cube.material=cubeNames.map(face);redraw()});
-
-// ---------- draw ----------
-function draw(){
-  const w=stage.clientWidth,h=stage.clientHeight,d=cam.position.distanceTo(ctl.target),far=d+radius*8;
-  if(cam===persp){persp.near=Math.max(d-radius*5,d/200,1e-4);persp.far=far;persp.updateProjectionMatrix()}else{ortho.near=-far;ortho.far=far*2;ortho.updateProjectionMatrix()}
-  sun.position.copy(cam.position).add(V(-.35,.1,.5).multiplyScalar(d));sun.target.position.copy(ctl.target);
-  renderer.setViewport(0,0,w,h);renderer.setScissorTest(false);renderer.setClearColor(bgs[bg]);renderer.clear();renderer.render(scene,cam);
-  cubeCam.position.copy(cam.position).sub(ctl.target).normalize().multiplyScalar(4);cubeCam.lookAt(0,0,0);
-  renderer.clearDepth();renderer.setViewport(w-CUBE-10,h-CUBE-10,CUBE,CUBE);renderer.render(cubeScene,cubeCam);renderer.setViewport(0,0,w,h);
-  drawMarks(w,h)}
-renderer.setAnimationLoop(n=>{if(fly)stepFly(n);if(dirty){dirty=false;draw()}});
-
-// ---------- measuring ----------
-let how='face',lines=[],pend=null,picks=[],lastRead=null;
-const NS='http://www.w3.org/2000/svg',svg=$('marks');
-const el=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
-function drawMarks(w,h){
-  svg.replaceChildren();const P=v=>{const q=v.clone().project(cam);return[(q.x+1)*w/2,(1-q.y)*h/2,q.z<1]};
-  const dot=v=>{const[x,y,o]=P(v);if(o)svg.append(el('circle',{cx:x,cy:y,r:6,fill:'#ffd21f',stroke:'#101a3a','stroke-width':2}))};
-  const tag=(x,y,t)=>{const W=t.length*8.2+18;svg.append(el('rect',{x:x-W/2,y:y-14,width:W,height:28,rx:6,fill:'#ffd21f'}),el('text',{x,y:y+1},t))};
-  for(const l of lines){const a=P(l.a),b=P(l.b);if(!a[2]||!b[2])continue;
-    for(const[c,k]of[['#101a3a',5],['#ffd21f',2.5]])svg.append(el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:c,'stroke-width':k}));dot(l.a);dot(l.b);tag((a[0]+b[0])/2,(a[1]+b[1])/2-22,len(l.v))}
-  if(pend)dot(pend);
-  if(how==='face'&&picks.length){const f=picks.at(-1);if(f.kind==='round'){const[x,y,o]=P(f.c);dot(f.c);if(o)tag(x,y+26,'⌀ '+len(f.r*2))}}}
-function clearMarks(){lines=[];pend=null;picks=[];lastRead=null;for(const o of[...extra.children]){o.geometry.dispose();o.material.dispose();extra.remove(o)}readout();redraw()}
-function readout(){
-  const n=lines.length||picks.length||pend;$('undo').disabled=$('clear').disabled=!n;
-  if(lastRead){const r=lastRead();$('mbig').textContent=r[0];$('msub').textContent=r[1]}
-  else{$('mbig').textContent=how==='face'?'Tap a hole or a face':pend?'Now tap the second point':'Tap the first point';
-    $('msub').textContent=how==='face'?'Holes give the diameter. Tap a second hole for center to center, or a second flat face for the gap.':'Points snap to the nearest corner.'}
-  $('hint').textContent=tab==='edit'?edit.hint():tab==='measure'?(how==='face'?'Tap a hole or face':pend?'Tap the second point':'Tap two points'):''}
-
-const ray=new T.Raycaster();
-function cast(x,y){
-  const w=stage.clientWidth,h=stage.clientHeight;ray.setFromCamera(new T.Vector2(x/w*2-1,1-y/h*2),cam);
-  if(cam===ortho)ray.near=-1e9;else ray.near=0;
-  let best=null;
-  for(const p of parts){if(!p.show)continue;for(const q of ray.intersectObject(p.mesh,false)){if(cutAxis&&plane.distanceToPoint(q.point)<-1e-6)continue;if(!best||q.distance<best.distance){best=q;best.part=p}break}}
-  return best}
-const triIdx=(p,t)=>p.geo.index?[0,1,2].map(k=>p.geo.index.getX(t*3+k)):[t*3,t*3+1,t*3+2];
-const vert=(p,i)=>V().fromBufferAttribute(p.geo.attributes.position,i);
-function triN(p,t){const[a,b,c]=triIdx(p,t).map(i=>vert(p,i));const n=b.sub(a).cross(c.sub(a));const l=n.length();return{n:l?n.divideScalar(l):n,area:l/2}}
-// Which triangles share an edge, worked out once per part.
-function topo(p){
-  if(p.topo)return p.topo;
-  const n=p.tris,pos=p.geo.attributes.position,q=1e5/Math.max(p.geo.boundingSphere.radius,1e-6),seen=new Map(),id=new Uint32Array(pos.count);
-  for(let i=0;i<pos.count;i++){const k=Math.round(pos.getX(i)*q)+','+Math.round(pos.getY(i)*q)+','+Math.round(pos.getZ(i)*q);let v=seen.get(k);if(v===undefined){v=seen.size;seen.set(k,v)}id[i]=v}
-  const nb=new Int32Array(n*3).fill(-1),E=new Map(),N=seen.size;let open=0;
-  for(let t=0;t<n;t++){const v=triIdx(p,t).map(i=>id[i]);if(v[0]===v[1]||v[1]===v[2]||v[0]===v[2])continue;
-    for(let k=0;k<3;k++){const a=v[k],b=v[(k+1)%3],key=Math.min(a,b)*N+Math.max(a,b),o=E.get(key);if(o===undefined)E.set(key,t*3+k);else if(o>=0){nb[t*3+k]=o/3|0;nb[o]=t;E.set(key,-1)}}}
-  for(const v of E.values())if(v>=0)open++;
-  return p.topo={nb,open}}
-function grow(p,seed,ok){const{nb}=topo(p),got=new Set([seed]),q=[seed];while(q.length&&got.size<60000){const t=q.pop();for(let k=0;k<3;k++){const u=nb[t*3+k];if(u>=0&&!got.has(u)&&ok(t,u)){got.add(u);q.push(u)}}}return[...got]}
-function round(p,tris){
-  const N=tris.map(t=>triN(p,t)).filter(o=>o.area>1e-9);if(N.length<4)return null;
-  const n0=N[0].n,ax=V(0,0,0);for(const{n}of N){const c=n0.clone().cross(n);if(c.dot(ax)<0)c.negate();ax.add(c)}
-  if(ax.length()<.05)return null;ax.normalize();
-  if(N.some(o=>Math.abs(o.n.dot(ax))>.03))return null;
-  const u=Math.abs(ax.x)<.9?V(1,0,0):V(0,1,0);u.cross(ax).normalize();const v=ax.clone().cross(u);
-  const pts=[],o=vert(p,triIdx(p,tris[0])[0]);let lo=1/0,hi=-1/0;
-  for(const t of tris)for(const i of triIdx(p,t)){const w=vert(p,i).sub(o),h=w.dot(ax);lo=Math.min(lo,h);hi=Math.max(hi,h);pts.push([w.dot(u),w.dot(v)])}
-  // least-squares circle
-  let sx=0,sy=0;for(const[x,y]of pts){sx+=x;sy+=y}sx/=pts.length;sy/=pts.length;
-  let a=0,b=0,c=0,d=0,e=0;for(const[X,Y]of pts){const x=X-sx,y=Y-sy,z=x*x+y*y;a+=x*x;b+=x*y;c+=y*y;d+=x*z;e+=y*z}
-  const D=a*c-b*b;if(Math.abs(D)<1e-12)return null;
-  const cx=(d*c-e*b)/D/2,cy=(e*a-d*b)/D/2,r=Math.sqrt(cx*cx+cy*cy+(a+c)/pts.length);
-  for(const[X,Y]of pts)if(Math.abs(Math.hypot(X-sx-cx,Y-sy-cy)-r)>Math.max(r*.012,1e-3))return null;
-  const C=o.clone().addScaledVector(u,cx+sx).addScaledVector(v,cy+sy).addScaledVector(ax,(lo+hi)/2);
-  const T0=vert(p,triIdx(p,tris[0])[0]).sub(C);return{kind:'round',c:C,ax,r,depth:hi-lo,hole:n0.dot(T0.addScaledVector(ax,-T0.dot(ax)))<0}}
-function readFace(hit){
-  const p=hit.part,t=hit.faceIndex,s=triN(p,t);let tris,out=null;
-  const big=p.tris>700000;
-  if(p.faces){const f=p.faces.find(f=>t>=f[0]&&t<=f[1]);tris=[];for(let i=f?f[0]:t;i<=(f?f[1]:t);i++)tris.push(i);
-    out=round(p,tris);if(!out&&tris.every(i=>{const o=triN(p,i);return o.area<1e-7||o.n.dot(s.n)>.9995}))out={kind:'flat'}}
-  else if(big){tris=[t];out={kind:'flat',part:true}}
-  else{
-    tris=grow(p,t,(_,u)=>{const o=triN(p,u);return o.area<1e-9||o.n.dot(s.n)>.99995});
-    const inn=new Set(tris),{nb}=topo(p),soft=new Set();for(const i of tris)for(let k=0;k<3;k++){const u=nb[i*3+k];if(u>=0&&!inn.has(u)&&triN(p,u).n.dot(s.n)>Math.cos(.62))soft.add(u)}
-    if(soft.size){const g=grow(p,t,(a,u)=>triN(p,a).n.dot(triN(p,u).n)>Math.cos(.62));out=round(p,g);if(out)tris=g;
-      else{const A=x=>[...x].reduce((q,i)=>q+triN(p,i).area,0);if(A(soft)*3>A(tris)){tris=g;out={kind:'curved'}}}}
-    out??={kind:'flat'}}
-  out??={kind:'curved'};
-  const off=p.mesh.position;if(out.c)out.c.add(off);
-  out.n=s.n;out.at=hit.point.clone();out.area=tris.reduce((a,i)=>a+triN(p,i).area,0);
-  const g=new Float32Array(tris.length*9);tris.forEach((i,j)=>triIdx(p,i).forEach((q,k)=>vert(p,q).add(off).toArray(g,j*9+k*3)));
-  const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(g,3));
-  const m=new T.Mesh(G,new T.MeshBasicMaterial({color:0xffd21f,side:T.DoubleSide,transparent:true,opacity:.85,clippingPlanes:cutAxis?[plane]:[]}));m.renderOrder=5;out.mesh=m;return out}
-const areaT=a=>unit==='mm'?fx(a,1)+' mm²':fx(a/645.16,3)+' in²';
-function single(f){return()=>f.kind==='round'?['⌀ '+len(f.r*2)+(f.hole?' hole':' round'),other(f.r*2)+'. '+(f.hole?'Depth ':'Length ')+len(f.depth)+'.']:f.kind==='flat'?['Flat face',f.part?'This part is very detailed, so only one small patch was picked.':'Area '+areaT(f.area)+'. Tap another flat face for the gap.']:['Curved face','Not a plain hole or cylinder. Area '+areaT(f.area)+'.']}
-function pair(f,g){
-  if(f.kind==='round'&&g.kind==='round'){
-    if(Math.abs(f.ax.dot(g.ax))>.9995){const d=g.c.clone().sub(f.c);d.addScaledVector(f.ax,-d.dot(f.ax));const v=d.length();if(v<1e-3)return{read:()=>['Same center','⌀ '+len(f.r*2)+' and ⌀ '+len(g.r*2)]};
-      return{line:{a:f.c.clone(),b:f.c.clone().add(d),v},read:()=>[len(v)+' center to center',other(v)+'. Holes ⌀ '+len(f.r*2)+' and ⌀ '+len(g.r*2)+'.']}}
-    const a=T.MathUtils.radToDeg(Math.acos(Math.min(1,Math.abs(f.ax.dot(g.ax)))));return{read:()=>[fx(a,1)+'° between holes','They do not point the same way, so there is no single center distance.']}}
-  if(f.kind==='flat'&&g.kind==='flat'){const c=f.n.dot(g.n);
-    if(Math.abs(c)>.9995){const v=Math.abs(g.at.clone().sub(f.at).dot(f.n));return{line:v>1e-3?{a:f.at.clone(),b:f.at.clone().addScaledVector(f.n,g.at.clone().sub(f.at).dot(f.n)),v}:null,read:()=>[len(v)+' face to face',other(v)]}}
-    const a=180-T.MathUtils.radToDeg(Math.acos(T.MathUtils.clamp(c,-1,1)));return{read:()=>[fx(a,1)+'° between faces','']}}
-  return null}
-async function tap(x,y){
-  if(tab==='edit')return edit.tap(x,y);
-  if(tab!=='measure'){if(tab==='parts'){const h=cast(x,y);pickPart(h?.part)}return}
-  const h=cast(x,y);if(!h)return;
-  if(how==='dist'){
-    const w=stage.clientWidth,H=stage.clientHeight;let pt=h.point.clone(),bd=26;
-    for(const i of triIdx(h.part,h.faceIndex)){const v=vert(h.part,i).add(h.part.mesh.position);if(cutAxis&&plane.distanceToPoint(v)<-1e-6)continue;const q=v.clone().project(cam),d=Math.hypot((q.x+1)*w/2-x,(1-q.y)*H/2-y);if(d<bd){bd=d;pt=v}}
-    if(!pend){pend=pt;lastRead=null}else{const a=pend,b=pt,v=a.distanceTo(b);pend=null;lines.push({a,b,v});const d=b.clone().sub(a);
-      lastRead=()=>[len(v),other(v)+'. Across '+len(Math.abs(d.x))+', deep '+len(Math.abs(d.y))+', up '+len(Math.abs(d.z))+'.']}
-  }else{
-    if(!h.part.faces&&!h.part.topo&&h.part.tris>60000&&h.part.tris<=700000){say('Working out the faces…',{bar:-1});await paint()}
-    const f=readFace(h);say('');
-    if(picks.length===2){picks.forEach(q=>extra.remove(q.mesh));picks=[]}
-    const r=picks.length?pair(picks[0],f):null;
-    if(picks.length&&!r){picks.forEach(q=>extra.remove(q.mesh));picks=[]}
-    picks.push(f);extra.add(f.mesh);if(r?.line)lines.push(r.line);lastRead=r?r.read:single(f)}
-  readout();redraw()}
-let down=null;
-canvas.addEventListener('pointerdown',e=>{fly=null;down=down||!e.isPrimary?{x:-1e4,y:0}:{x:e.clientX,y:e.clientY}});
-addEventListener('pointercancel',()=>down=null);
-canvas.addEventListener('pointerup',e=>{const d=down;if(e.isPrimary)down=null;if(!d||!e.isPrimary||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8)return;
-  const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,cx=x-(r.width-CUBE-10),cy=y-10;
-  if(cx>0&&cy>0&&cy<CUBE&&cx<CUBE){ray.near=0;ray.setFromCamera(new T.Vector2(cx/CUBE*2-1,1-cy/CUBE*2),cubeCam);const q=ray.intersectObject(cube)[0];if(q)return fit(views[cubeNames[q.face.materialIndex]])}
-  tap(x,y)});
-
-// ---------- reading files ----------
-let wasm=null,worker=null;
-async function stepReader(){
-  if(!wasm){const r=await fetch('step-reader.wasm');if(!r.ok)throw new Error('The STEP reader did not download.');
-    const rd=r.body.getReader(),bits=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;bits.push(value);n+=value.length;say('Getting the STEP reader (first time only)…',{bar:Math.min(1,n/7604031)})}
-    wasm=await new Blob(bits).arrayBuffer()}
-  worker??=new Worker('step-reader.js');return worker}
-async function readStep(buf,format){
-  const w=await stepReader();say('Reading the CAD file…',{bar:-1});
-  const r=await new Promise((ok,no)=>{w.onmessage=e=>ok(e.data);w.onerror=e=>no(new Error(e.message||'The STEP reader stopped.'));w.postMessage({wasm,bytes:buf,format})}).catch(e=>{w.terminate();worker=null;throw e});
-  if(!r.ok)throw new Error(r.error);
-  return r.meshes.filter(m=>m.idx.length).map(m=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(m.pos,3));g.setIndex(new T.BufferAttribute(m.idx,1));if(m.nor)g.setAttribute('normal',new T.BufferAttribute(m.nor,3));else g.computeVertexNormals();
-    return{name:m.name,geo:g,color:m.color&&new T.Color().setRGB(...m.color),faces:m.faces}})}
-const plain=g=>{const o=new T.BufferGeometry();const s=g.index?g.toNonIndexed():g;o.setAttribute('position',s.attributes.position.isInterleavedBufferAttribute?s.attributes.position.clone():s.attributes.position);o.computeVertexNormals();return o};
-function fromTree(obj,turn){
-  const out=[];obj.updateMatrixWorld(true);obj.traverse(o=>{if(!o.isMesh)return;const g=plain(o.geometry);if(!g.attributes.position?.count)return;g.applyMatrix4(o.matrixWorld);if(turn)g.applyMatrix4(turn);const m=Array.isArray(o.material)?o.material[0]:o.material;
-    const c=m?.color;out.push({name:o.name,geo:g,color:c&&!(c.r>.99&&c.g>.99&&c.b>.99)?c.clone():null})});return out}
-async function read3mf(buf){
-  const{unzipSync,strFromU8}=await import('three/addons/libs/fflate.module.js'),zip=unzipSync(new Uint8Array(buf),{filter:f=>/\.(model|rels)$/i.test(f.name)});
-  const docs={},norm=s=>s.replace(/^\//,'').toLowerCase();
-  for(const k in zip)if(/\.model$/i.test(k)){const x=new DOMParser().parseFromString(strFromU8(zip[k]),'text/xml'),objs={},mats={};
-    for(const b of x.getElementsByTagNameNS('*','basematerials'))mats[b.getAttribute('id')]=[...b.getElementsByTagNameNS('*','base')].map(q=>q.getAttribute('displaycolor'));
-    for(const o of x.getElementsByTagNameNS('*','object'))objs[o.getAttribute('id')]=o;docs[norm(k)]={x,objs,mats}}
-  const main=Object.keys(docs).find(k=>docs[k].x.getElementsByTagNameNS('*','item').length);if(!main)throw new Error('There is no model inside this 3MF.');
-  const u={micron:.001,millimeter:1,centimeter:10,inch:25.4,foot:304.8,meter:1000}[docs[main].x.documentElement.getAttribute('unit')||'millimeter']||1;
-  const mat=s=>{const m=new T.Matrix4();if(s){const a=s.trim().split(/\s+/).map(Number);if(a.length===12)m.set(a[0],a[3],a[6],a[9],a[1],a[4],a[7],a[10],a[2],a[5],a[8],a[11],0,0,0,1)}return m};
-  const pathOf=e=>{for(const a of e.attributes)if(a.localName==='path')return norm(a.value);return null},out=[];
-  const walk=(file,id,m,name,deep)=>{const d=docs[file],o=d?.objs[id];if(!o||deep>20||o.getAttribute('type')==='support')return;const nm=o.getAttribute('name')||name;
-    const kids=t=>[...o.children].filter(c=>c.localName===t);
-    for(const M of kids('mesh')){const vs=M.getElementsByTagNameNS('*','vertex'),ts=M.getElementsByTagNameNS('*','triangle'),P=new Float32Array(ts.length*9),A=new Float32Array(vs.length*3);
-      let i=0;for(const v of vs){A[i++]=+v.getAttribute('x');A[i++]=+v.getAttribute('y');A[i++]=+v.getAttribute('z')}
-      i=0;for(const t of ts)for(const k of['v1','v2','v3']){const q=+t.getAttribute(k)*3;P[i++]=A[q];P[i++]=A[q+1];P[i++]=A[q+2]}
-      if(!ts.length)continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.applyMatrix4(m);g.computeVertexNormals();
-      const c=d.mats[o.getAttribute('pid')]?.[+o.getAttribute('pindex')||0];out.push({name:nm,geo:g,color:c?new T.Color(c.slice(0,7)):null})}
-    for(const C of kids('components'))for(const c of C.children)walk(pathOf(c)||file,c.getAttribute('objectid'),m.clone().multiply(mat(c.getAttribute('transform'))),nm,deep+1)};
-  const big=new T.Matrix4().makeScale(u,u,u);
-  for(const it of docs[main].x.getElementsByTagNameNS('*','item'))walk(pathOf(it)||main,it.getAttribute('objectid'),big.clone().multiply(mat(it.getAttribute('transform'))),'',0);return out}
-const L=n=>import(`three/addons/loaders/${n}.js`).then(m=>m[n]);
-const native={sldprt:'SolidWorks',sldasm:'SolidWorks',f3d:'Fusion',f3z:'Fusion',ipt:'Inventor',iam:'Inventor',dwg:'AutoCAD',skp:'SketchUp',shapr:'Shapr3D',fcstd:'FreeCAD',scad:'OpenSCAD',catpart:'CATIA',prt:'NX or Creo',x_t:'Parasolid',dxf:'flat 2D DXF'};
-async function parse(name,buf){
-  const ext=name.split('.').pop().toLowerCase();
-  if(['step','stp'].includes(ext))return[await readStep(buf,'step')];if(['iges','igs'].includes(ext))return[await readStep(buf,'iges')];if(['brep','brp'].includes(ext))return[await readStep(buf,'brep')];
-  say('Reading the file…',{bar:-1});await paint();const text=()=>new TextDecoder().decode(buf);
-  if(ext==='stl'){const g=new(await L('STLLoader'))().parse(buf);return[[{name:name.replace(/\.stl$/i,''),geo:plain(g)}],true]}
-  if(ext==='3mf')return[await read3mf(buf)];
-  if(ext==='obj')return[fromTree(new(await L('OBJLoader'))().parse(text())),true];
-  if(ext==='ply')return[[{name,geo:plain(new(await L('PLYLoader'))().parse(buf))}],true];
-  if(ext==='glb'||ext==='gltf'){const l=new(await L('GLTFLoader'))(),g=await l.parseAsync(ext==='glb'?buf:text(),'');return[fromTree(g.scene,new T.Matrix4().makeScale(1000,1000,1000).multiply(new T.Matrix4().makeRotationX(Math.PI/2)))]}
-  if(native[ext])throw new Error(`This is a ${native[ext]} file, which can't be opened here. Export it, or ask for it, as a STEP file.`);
-  throw new Error(`.${ext} files can't be opened here. Try STEP, STL or 3MF.`)}
-let busy=false,docs=0;
-async function openFiles(list,add){
-  if(busy)return;busy=true;const fresh=[];let got=[],free=false,bad='';
-  try{for(const f of list)try{const buf=f.buf||await f.arrayBuffer();const keep=buf.slice(0);const[m,s]=await parse(f.name,buf);if(!m.length)throw new Error('There is no solid 3D shape in this file.');got.push(...m);
-      // Files with no part names or colors: use the file's name, and one color for the whole file.
-      const stem=f.name.replace(/\.[^.]+$/,''),plainName=n=>!n||/^Open CASCADE STEP translator/i.test(n)||n===f.name,tone=colors[((add?new Set(parts.map(p=>p.file)).size:0)+list.indexOf(f))%colors.length],bare=m.every(q=>!q.color);
-      const doc=++docs+'';if(/\.(step|stp)$/i.test(f.name))fresh.push([doc,f.name,keep]);
-      m.forEach((q,i)=>{q.doc=doc;if(plainName(q.name))q.name=m.length>1?stem+' '+(i+1):stem;if(bare)q.color=tone;q.file=f.name});free||=!!s;remember(f.name,keep)}catch(e){bad=f.name+': '+(e?.message||'could not be read.')}
-    if(got.length){if(!add&&list.length>1&&!bad)rememberSet(list);say('Drawing…',{bar:-1});await paint();if(!add)edit.forget();fresh.forEach(a=>edit.file(...a));load(got,add?fileName+' and more':list.length>1?setName(list):list[0].name,free||(add&&canScale),add)}
-  }catch(e){bad=e.message}finally{busy=false}
-  say(bad,{ok:true})}
-function load(list,name,free,add){
-  if(!add){clearModel();cutAxis='';scaled=false}
-  $('ex').value=0;list.forEach(m=>{addPart(m.name,m.geo,m.color||colors[parts.length%colors.length],m.faces);Object.assign(parts.at(-1),{file:m.file||name,doc:m.doc,ed:m.ed,sample:m.sample,vol:m.vol})});
-  if(!add)turned.identity();undoFit=null;
-  for(const p of parts)p.mesh.position.set(0,0,0);
-  fileName=name;canScale=free;if(!add){setKey=list.map(m=>m.file||'').filter((f,i,a)=>a.indexOf(f)===i).sort().join('|')||name;if(piledUp(pieces()))assemble()}const was=add?null:recall(setKey);if(was){turned.copy(was);const m=new T.Matrix4().makeRotationFromQuaternion(was);for(const p of parts){p.geo.applyMatrix4(m);p.geo.computeBoundingBox();p.geo.computeBoundingSphere()}}else if(add&&turned.w<.9999){const m=new T.Matrix4().makeRotationFromQuaternion(turned);for(const p of parts.slice(-list.length)){p.geo.applyMatrix4(m);p.geo.computeBoundingBox();p.geo.computeBoundingSphere()}}
-  measureBox();clearMarks();setCut();$('fname').textContent=name;listParts();facts();fitButton();fit(views.Corner,true)}
-
-// ---------- putting separate files together (a best guess from the shapes) ----------
-// Each file is one piece; files whose names differ only by a color, such as a two-color print, are one piece.
-// The deepest piece is the base. The others are centered over it, tried both ways up, and lowered until they touch.
-let undoFit=null;
-const pieceKey=f=>(f||'').replace(/\.[^.]+$/,'').toLowerCase().replace(/black|white|orange|red|blue|green|yellow|gr[ae]y|silver|gold|brown|purple|pink/g,'').replace(/[^a-z0-9]+/g,'');
-function pieces(){const m=new Map();for(const p of parts){const k=pieceKey(p.file);if(!m.has(k))m.set(k,{key:k,parts:[],box:new T.Box3()});const u=m.get(k);u.parts.push(p);u.box.union(p.geo.boundingBox)}return[...m.values()]}
-// Separate part files usually all sit on the same spot; a real assembly has its parts in place already.
-function piledUp(us){if(us.length<2||us.length>8)return false;return us.every(u=>us.some(w=>{if(w===u)return false;const i=u.box.clone().intersect(w.box);if(i.isEmpty())return false;const v=b=>{const q=b.getSize(V());return q.x*q.y*q.z};return v(i)>.5*Math.min(v(u.box),v(w.box))}))}
-const G=200;
-function heights(u,over,cell,mid){ // lowest and highest point of a piece over each grid square, bottom of piece at 0
-  const lo=new Float32Array(G*G).fill(1/0),hi=new Float32Array(G*G).fill(-1/0),c=u.box.getCenter(V()),sx=over?-1:1,z0=over?u.box.max.z:u.box.min.z,a=V(),b=V(),d=V();
-  for(const p of u.parts)for(let t=0;t<p.tris;t++){const[i,j,k]=triIdx(p,t);[[a,i],[b,j],[d,k]].forEach(([v,n])=>{v.fromBufferAttribute(p.geo.attributes.position,n);v.set((v.x-c.x)*sx/cell+mid,(v.y-c.y)/cell+mid,(v.z-z0)*sx)});
-    const D=(b.y-d.y)*(a.x-d.x)+(d.x-b.x)*(a.y-d.y);if(Math.abs(D)<1e-9)continue;
-    const x0=Math.max(0,Math.ceil(Math.min(a.x,b.x,d.x))),x1=Math.min(G-1,Math.floor(Math.max(a.x,b.x,d.x))),y0=Math.max(0,Math.ceil(Math.min(a.y,b.y,d.y))),y1=Math.min(G-1,Math.floor(Math.max(a.y,b.y,d.y)));
-    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const p1=((b.y-d.y)*(x-d.x)+(d.x-b.x)*(y-d.y))/D,p2=((d.y-a.y)*(x-d.x)+(a.x-d.x)*(y-d.y))/D,p3=1-p1-p2;if(p1<-1e-6||p2<-1e-6||p3<-1e-6)continue;const z=p1*a.z+p2*b.z+p3*d.z,n=y*G+x;if(z<lo[n])lo[n]=z;if(z>hi[n])hi[n]=z}}
-  return{lo,hi,h:u.box.max.z-u.box.min.z}}
-function seat(top,q,dx,dy){ // how low the piece can go, forgiving a sliver of overlap where parts snap together
-  const d=[];for(let y=Math.max(0,-dy);y<Math.min(G,G-dy);y++)for(let x=Math.max(0,-dx);x<Math.min(G,G-dx);x++){const l=q.lo[y*G+x],t=top[(y+dy)*G+x+dx];if(l<1/0&&t>-1/0)d.push(t-l)}
-  if(!d.length)return 0;const f=Float32Array.from(d).sort();return Math.max(0,f[Math.floor((f.length-1)*.996)])}
-function assemble(){
-  const us=pieces(),dim=u=>u.box.getSize(V()),base=us.reduce((a,b)=>dim(b).z>dim(a).z?b:a),span=Math.max(...us.map(u=>Math.max(dim(u).x,dim(u).y))),cell=span*1.12/G,mid=(G-1)/2;
-  let left=us.filter(u=>u!==base).map(u=>({u,ways:[false,true].map(o=>heights(u,o,cell,mid))})),b=heights(base,false,cell,mid),top=b.hi,H=b.h;
-  const reach=Math.round(span*.05/cell),c0=base.box.getCenter(V()),moves=[];
-  while(left.length){let best=null;
-    for(const it of left)it.ways.forEach((q,o)=>{let z=seat(top,q,0,0);
-      for(let k=1;k<=reach;k++)for(const[dx,dy]of[[k,0],[-k,0],[0,k],[0,-k]]){const s=seat(top,q,dx,dy);if(s<z-.3)z=s} // slide-and-lock parts drop in off center first
-      const up=Math.max(H,z+q.h)-H,score=up+z*1e-3+(o?1e-2*q.h:0);if(!best||score<best.score-1e-6)best={it,o,z,q,score}});
-    left=left.filter(i=>i!==best.it);const c=best.it.u.box.getCenter(V()),R=new T.Matrix4();if(best.o)R.makeRotationY(Math.PI);
-    const z0=best.o?-best.it.u.box.max.z:best.it.u.box.min.z,cx=best.o?-c.x:c.x;
-    moves.push([best.it.u,new T.Matrix4().makeTranslation(c0.x-cx,c0.y-c.y,base.box.min.z+best.z-z0).multiply(R)]);
-    top=top.slice();for(let n=0;n<G*G;n++)if(best.q.hi[n]>-1/0)top[n]=Math.max(top[n],best.z+best.q.hi[n]);H=Math.max(H,best.z+best.q.h)}
-  for(const[u,m]of moves)move(u.parts,m);undoFit=moves.map(([u,m])=>[u.parts,m.clone().invert()])}
-function move(list,m){for(const p of list){p.geo.applyMatrix4(m);p.geo.computeBoundingBox();p.geo.computeBoundingSphere();p.topo=null;p.vol=undefined;if(p.edges){p.mesh.remove(p.edges);p.edges.geometry.dispose();p.edges=null}}}
-function fitButton(){const n=pieces().length;$('fitrow').hidden=n<2||n>8;$('asm').textContent=undoFit?'Back to how files were saved':'Put parts together'}
-$('asm').onclick=async()=>{
-  const T0=new T.Matrix4().makeRotationFromQuaternion(turned),back=T0.clone().invert();say('Working it out…',{bar:-1});await paint();
-  move(parts,back);if(undoFit){for(const[l,m]of undoFit)move(l,m);undoFit=null}else assemble();move(parts,T0);
-  measureBox();$('ex').value=0;explode();facts();fitButton();fit(views.Corner,true);say('')};
-
-// ---------- files used before (kept on this device only) ----------
-const dbp=new Promise((ok,no)=>{try{const r=indexedDB.open('cad-viewer',1);r.onupgradeneeded=()=>r.result.createObjectStore('files',{keyPath:'name'});r.onsuccess=()=>ok(r.result);r.onerror=no}catch(e){no(e)}});dbp.catch(()=>{});
-const ask=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-const setName=l=>{let a=l[0].name;for(const f of l)while(a&&!f.name.startsWith(a))a=a.slice(0,-1);a=a.replace(/[-_ .]+$/,'');return(a.length>2?a+' ':'')+'('+l.length+' files)'};
-async function rememberSet(l){try{const n=l.map(f=>f.name).sort();await ask((await files('readwrite')).put({name:'set|'+n.join('|'),title:setName(l),set:n,time:Date.now()+1}));recents()}catch{}}
-async function openSet(f){const got=(await Promise.all(f.set.map(async n=>ask((await files('readonly')).get(n))))).filter(Boolean);if(got.length<f.set.length)return say('Some files in this group were removed from this device. Open them again with Choose a file.',{ok:true});openFiles(got)}
-const files=async m=>(await dbp).transaction('files',m).objectStore('files');
-async function remember(name,buf){if(buf.byteLength>4e7)return;try{await ask((await files('readwrite')).put({name,buf,time:Date.now()}));const all=(await ask((await files('readonly')).getAll())).sort((a,b)=>b.time-a.time);let room=2e8;for(const o of all.filter((o,i)=>i>=30||(room-=o.buf?.byteLength||0)<0))await ask((await files('readwrite')).delete(o.name));recents()}catch{}}
-async function recents(){try{const all=(await ask((await files('readonly')).getAll())).sort((a,b)=>b.time-a.time);$('recent').hidden=!all.length;
-  const grouped=new Set(all.flatMap(f=>f.set||[]));$('rlist').replaceChildren(...all.filter(f=>!grouped.has(f.name)).map(f=>{const li=document.createElement('li'),n=document.createElement('button'),x=document.createElement('button');n.className='n';const d=document.createElement('small'),nm=document.createElement('span');nm.textContent=f.title||f.name;d.textContent=new Date(f.time).toLocaleDateString(undefined,{month:'short',day:'numeric'})+(f.set?': '+f.set.join(', '):'');n.append(nm,d);n.onclick=()=>f.set?openSet(f):openFiles([f]);x.className='s';x.textContent='Remove';x.setAttribute('aria-label','Remove '+(f.title||f.name));x.onclick=async()=>{await ask((await files('readwrite')).delete(f.name));recents()};li.append(n,x);return li}))}catch{}}
-
-// ---------- parts and facts ----------
-function listParts(){
-  $('pcount').textContent=parts.length===1?'1 part':parts.length+' parts';$('expl').hidden=parts.length<2;
-  $('plist').replaceChildren(...parts.map(p=>{const li=document.createElement('li'),i=document.createElement('i'),n=document.createElement('button'),s=document.createElement('button'),o=document.createElement('button');p.li=li;
-    i.style.background='#'+p.mesh.material.color.getHexString();n.className='n';n.textContent=p.name;n.onclick=()=>pickPart(p);
-    s.className='s';s.textContent=p.show?'Hide':'Show';s.setAttribute('aria-label',s.textContent+' '+p.name);s.onclick=()=>{p.show=!p.show;after()};
-    o.className='s';o.textContent='Only';o.setAttribute('aria-label','Show only '+p.name);o.onclick=()=>{parts.forEach(q=>q.show=q===p);after();fit()};li.append(i,n,s,o);return li}))}
-function after(){clearMarks();listParts();setCut();facts()}
-function pickPart(p){for(const q of parts){const on=q===p;q.li?.classList.toggle('pick',on);q.mesh.material.emissive.setHex(on?0x6b5200:0)}p?.li?.scrollIntoView({block:'nearest'});$('hint').textContent=p&&tab==='parts'?p.name:'';redraw()}
-const mats={'PLA plastic':1.24,'PETG plastic':1.27,'ABS plastic':1.04,'ASA plastic':1.07,'Aluminum':2.7,'Steel':7.85,'Stainless steel':8,'Brass':8.5,'Copper':8.96};
-$('mat').append(...Object.keys(mats).map(k=>new Option(k)));$('mat').value=store.get('mat','PLA plastic');if(!$('mat').value)$('mat').selectedIndex=0;
-function volume(p){if(p.vol!==undefined)return p.vol;let v=0;const o=p.geo.boundingBox.min;for(let t=0;t<p.tris;t++){const[a,b,c]=triIdx(p,t).map(i=>vert(p,i).sub(o));v+=a.dot(b.cross(c))/6}return p.vol=Math.abs(v)}
-function facts(){
-  if(tab!=='info')return;const vis=parts.filter(p=>p.show),b=new T.Box3();vis.forEach(p=>b.union(p.geo.boundingBox));const s=b.isEmpty()?V():b.getSize(V()),n=vis.reduce((a,p)=>a+p.tris,0),small=n<=700000;
-  const open=small?vis.reduce((a,p)=>a+topo(p).open,0):0,v=vis.reduce((a,p)=>a+volume(p),0),g=v/1000*mats[$('mat').value];
-  const rows=[['Width',len(s.x)],['Depth',len(s.y)],['Height',len(s.z)]];
-  if(open)rows.push(['Weight','Unknown, model has gaps']);else rows.push(['Volume',unit==='mm'?fx(v/1000,2)+' cm³':fx(v/16387.064,3)+' in³'],['Weight if solid',g<1000?fx(g,1)+' g, '+fx(g/28.3495,2)+' oz':fx(g/1000,2)+' kg, '+fx(g/453.592,2)+' lb']);
-  if(small)rows.push(['Closed solid',open?'No, '+open.toLocaleString('en-US')+' open edges':'Yes, no gaps found']);rows.push(['Detail',Math.round(n).toLocaleString('en-US')+' triangles']);
-  $('facts').replaceChildren(...rows.flatMap(([a,c])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=c;return[t,d]}));
-  $('fixu').hidden=!canScale;$('toin').textContent=scaled?'Back to millimeters':'File was in inches'}
-// How each file was last turned is remembered on this device, so it opens the same way next time.
-const turned=new T.Quaternion();let setKey='';
-const turns=()=>{try{const o=JSON.parse(store.get('turns','{}'));return o&&typeof o==='object'?o:{}}catch{return{}}};
-function recall(name){const q=turns()[name];return Array.isArray(q)&&q.length===4&&q.every(Number.isFinite)?new T.Quaternion(...q).normalize():null}
-function turn(axis,angle){const q=new T.Quaternion().setFromAxisAngle(V(axis==='x'?1:0,axis==='y'?1:0,axis==='z'?1:0),angle);bake(new T.Matrix4().makeRotationFromQuaternion(q));turned.premultiply(q).normalize();
-  const o=turns();delete o[setKey];if(Math.abs(turned.w)<.9999)o[setKey]=turned.toArray();store.set('turns',JSON.stringify(Object.fromEntries(Object.entries(o).slice(-60))))}
-$('over').onclick=()=>turn('y',Math.PI);
-function bake(m){for(const p of parts){p.geo.applyMatrix4(m);p.geo.computeBoundingBox();p.geo.computeBoundingSphere();p.vol=undefined;if(p.edges){p.mesh.remove(p.edges);p.edges.geometry.dispose();p.edges=null}p.topo=null}
-  measureBox();$('ex').value=0;explode();facts();fit(null,true)}
-$('toin').onclick=()=>{scaled=!scaled;const k=scaled?25.4:1/25.4;undoFit?.forEach(e=>{const S=new T.Matrix4().makeScale(k,k,k);e[1].premultiply(S).multiply(S.clone().invert())});bake(new T.Matrix4().makeScale(k,k,k))};
-document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>turn(b.dataset.r,Math.PI/2));
-
-// ---------- saving ----------
-let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
-async function save(name,blob){try{
-  if(dl)await dl.save({filename:name,data:blob});
-  else if(window.claude)say('Saving is not available in this view.',{ok:true});
-  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}}catch(e){if(!/declin|cancel|abort/i.test(e?.name+e?.message+e?.code))say('That did not save. Try again.',{ok:true})}}
-const stem=()=>fileName.replace(/\.[^.]+$/,'').replace(/[^\w .-]+/g,'')||'model';
-function toSTL(){const vis=parts.filter(p=>p.show),n=vis.reduce((a,p)=>a+p.tris,0),b=new ArrayBuffer(84+n*50),d=new DataView(b);d.setUint32(80,n,true);let o=84;
-  for(const p of vis)for(let t=0;t<p.tris;t++){for(const v of[triN(p,t).n,...triIdx(p,t).map(i=>vert(p,i))])for(const k of['x','y','z']){d.setFloat32(o,v[k],true);o+=4}o+=2}return b}
-$('stl').onclick=()=>save(stem()+'.stl',new Blob([toSTL()],{type:'model/stl'}));
-$('png').onclick=()=>{draw();canvas.toBlob(b=>b&&save(stem()+'.png',b),'image/png')};
-
-// ---------- controls ----------
-const names={files:'Files',view:'View',measure:'Measure',edit:'Edit',cut:'Cut',parts:'Parts',info:'Info'};
-$('tabs').append(...Object.entries(names).map(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.role='tab';b.id='tab-'+k;b.onclick=()=>show(k);return b}));
-function show(k){if(tab==='edit'&&k!=='edit')edit.leave();if(k==='edit'&&+$('ex').value){$('ex').value=0;explode()}tab=k;document.querySelectorAll('[data-p]').forEach(s=>s.hidden=s.dataset.p!==k);for(const b of $('tabs').children)b.setAttribute('aria-selected',b.id==='tab-'+k);$('sheet').scrollTop=0;if(k!=='parts')pickPart(null);facts();if(k==='edit'&&(lines.length||picks.length||pend))clearMarks();readout();edit.draw()}
-$('dirs').append(...['Front','Right','Back','Left','Top','Bottom','Corner'].map(n=>{const b=document.createElement('button');b.textContent=n==='Corner'?'3D':n;b.onclick=()=>fit(views[n]);return b}));
-const modes={edges:'Edges',solid:'Smooth',xray:'X-ray',wire:'Mesh'};
-$('modes').append(...Object.entries(modes).map(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.classList.toggle('on',k===mode);b.onclick=()=>{mode=k;for(const c of $('modes').children)c.classList.toggle('on',c===b);style()};return b}));
-$('lens').onclick=()=>{const d=cam.position.distanceTo(ctl.target),k=Math.tan(T.MathUtils.degToRad(persp.fov/2)),to=cam===persp?ortho:persp;
-  if(to===ortho){ortho.position.copy(cam.position);ortho.zoom=1/(d*k);ortho.updateProjectionMatrix()}else to.position.copy(ctl.target).addScaledVector(cam.position.clone().sub(ctl.target).normalize(),1/(ortho.zoom*k));
-  cam=to;ctl.object=cam;ctl.update();$('lens').classList.toggle('on',cam===ortho);redraw()};
-const setBg=()=>{$('bg').textContent='Background: '+bg;stage.style.background='#'+bgs[bg].toString(16).padStart(6,'0');$('hint').style.color=bg==='white'?'#101a3a':'#fff';$('hint').style.textShadow=bg==='white'?'none':'';redraw()};
-$('bg').onclick=()=>{const k=Object.keys(bgs);bg=k[(k.indexOf(bg)+1)%k.length];store.set('bg',bg);setBg()};
-$('unit').onclick=()=>{unit=unit==='mm'?'in':'mm';store.set('unit',unit);units()};
-const units=()=>{$('unit').textContent=unit;readout();facts();setCut();edit.draw()};
-for(const b of $('mm').children)b.onclick=()=>{how=b.dataset.m;for(const c of $('mm').children)c.classList.toggle('on',c===b);clearMarks()};
-$('clear').onclick=clearMarks;
-$('undo').onclick=()=>{if(pend)pend=null;else if(how==='dist')lines.pop();else{const f=picks.pop();if(f)extra.remove(f.mesh);if(picks.length===1&&lines.length)lines.pop();else if(!f)lines.pop()}lastRead=how==='face'&&picks.length?single(picks.at(-1)):null;readout();redraw()};
-for(const b of $('axes').children)b.onclick=()=>{cutAxis=b.dataset.a;$('cpos').value=500;clearMarks();setCut()};
-$('cpos').oninput=setCut;$('flip').onclick=()=>{cutFlip=!cutFlip;setCut()};
-$('ex').oninput=explode;$('all').onclick=()=>{parts.forEach(p=>p.show=true);after();fit()};
-$('mat').onchange=()=>{store.set('mat',$('mat').value);facts()};$('fit').onclick=()=>fit();
-let adding=false;const choose=a=>{adding=a;$('file').value='';$('file').click()};
-$('open').onclick=$('pick').onclick=()=>choose(false);$('add').onclick=()=>choose(true);
-$('file').onchange=()=>{const l=[...$('file').files];if(l.length)openFiles(l,adding)};
-addEventListener('dragover',e=>{e.preventDefault();stage.classList.add('drop')});addEventListener('dragleave',e=>{if(!e.relatedTarget)stage.classList.remove('drop')});
-addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('drop');const l=[...e.dataTransfer.files];if(l.length)openFiles(l)});
-
-// ---------- editing (edit.js) ----------
-const clearExtra=()=>{for(const o of[...extra.children]){o.geometry.dispose();o.material.dispose();extra.remove(o)}redraw()};
-const edit=editor({T,V,$,say,paint,stage,scene,extra,clearExtra,cast,readFace,replaceGeometry,removePart,redraw,remember,save,len,fit:()=>fit(),hint:t=>$('hint').textContent=t,parts:()=>parts,cam:()=>cam,unit:()=>unit,tab:()=>tab,
-  makeWorker:()=>new Worker('./edit/worker.js',{type:'module'}),
-  loadMade(m,name,add){const o=turns();delete o[m.file];store.set('turns',JSON.stringify(o));load([m],add?fileName+' and more':m.file,false,add)}});
-
-// ---------- sample: a made-up keypad box ----------
-function sample(){
-  const S=(w,h,r)=>{const s=new T.Shape(),x=w/2,y=h/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.absarc(x-r,-y+r,r,-Math.PI/2,0);s.lineTo(x,y-r);s.absarc(x-r,y-r,r,0,Math.PI/2);s.lineTo(-x+r,y);s.absarc(-x+r,y-r,r,Math.PI/2,Math.PI);s.lineTo(-x,-y+r);s.absarc(-x+r,-y+r,r,Math.PI,Math.PI*1.5);return s};
-  const hole=(x,y,d)=>{const p=new T.Path();p.absarc(x,y,d/2,0,Math.PI*2,true);return p};
-  const up=(s,h,z)=>{const g=plain(new T.ExtrudeGeometry(s,{depth:h,bevelEnabled:false,curveSegments:20}));return g.translate(0,0,z)},at=[[-41,-41],[41,-41],[41,41],[-41,41]];
-  const base=S(100,100,6);at.forEach(([x,y])=>base.holes.push(hole(x,y,4.2)));
-  const wall=S(100,100,6);wall.holes.push(S(94,94,3));
-  const trim=S(130,130,12);trim.holes.push(S(56,84,4));at.forEach(([x,y])=>trim.holes.push(hole(x,y,4.2)));
-  const list=[{name:'Back plate',geo:up(base,3,0)},{name:'Box wall',geo:up(wall,55,3)}];
-  at.forEach(([x,y],i)=>{const s=new T.Shape();s.absarc(x,y,4.5,0,Math.PI*2);s.holes.push(hole(x,y,5.6));list.push({name:'Insert post '+(i+1),geo:up(s,55,3),color:new T.Color(0xc9ced6)})});
-  list.push({name:'Front trim',geo:up(trim,4,58),color:new T.Color(0xe39a5b)});list.forEach(m=>m.sample=true);load(list,'Sample part: keypad box',false)}
-$('demo').onclick=()=>{edit.forget();sample()};
-window.cadTest={openFiles,edit,tap,state:()=>({parts,box,cam,lines,picks,toSTL})};
-if('serviceWorker'in navigator&&!window.claude)navigator.serviceWorker.register('./sw.js').catch(()=>{});
-show('files');setBg();units();resize();sample();recents();navigator.storage?.persist?.().catch(()=>{});
-</script></body></html>
+<script type="module" src="./viewer.js"></script>
+</body></html>

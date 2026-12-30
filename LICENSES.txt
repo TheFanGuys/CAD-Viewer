@@ -1031,8 +1031,9 @@ necessary.  Here is a sample; alter the names:
 
 That's all there is to it!
 
-Barlow font (fonts/) - SIL Open Font License 1.1
-Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+Barlow Bold (edit/letters.ttf) and Fredoka (fonts/fredoka.woff2) - SIL Open Font License 1.1
+
+Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -1125,6 +1126,7 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
 
 replicad 1.2.2 (edit/replicad.js), github.com/sgenoud/replicad - MIT License. Bundled with its dependencies.
 replicad-opencascadejs 1.2.1 (edit/engine.js, edit/engine.wasm), changed as noted at the top of engine.js - LGPL 2.1, text below

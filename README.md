@@ -1,22 +1,26 @@
 # CAD Viewer
 
-Opens 3D part files in the browser, on a phone or computer: STEP, IGES, STL, 3MF, OBJ, PLY and GLB. Spin the part, measure holes and distances, cut it open, hide or pull apart its parts, check size and weight, and save as STL. Files stay on the device.
+A touch CAD app that runs in the browser, on a phone or computer. Make parts, change any earlier step, and open or save STEP, STL and 3MF. Everything stays on the device. No account, no server, no key.
 
-## Editing
-The **Edit** tab changes STEP files and makes new parts. Tap a hole to resize, move, countersink or fill it. Tap a flat face to add a hole, raise or cut a shape or text, push or pull it, or round and bevel its edges. **New part** makes a block, a cylinder or a drawn outline. There is undo and redo, and every change is also kept in Recent work. Save as STEP from the Edit tab or as STL from Info.
+## What it does
+- **Build:** block, cylinder, cone, ball, and sketches pulled up or spun around. Holes (plain, countersunk, recessed), shapes and words raised or cut, push and pull, rounded and beveled edges, hollow, resize, move, copy, repeat, mirror, join, cut, split, scale, color.
+- **Drag or type:** arrows on the part set sizes, with a live preview. Numbers take mm or inches, fractions included. Drag a number's label sideways to spin it.
+- **Steps:** every change is a step. Tap one to change it and everything after it is redone.
+- **Tell it:** type shop words ("plate 4 x 4 x 1/8 in, 4 corner holes 3/16"), or copy a message into any AI chat and paste the recipe it gives back. See `RECIPES.md`.
+- **Open:** STEP, IGES, STL, 3MF, OBJ, PLY, GLB. Several files at once are put together as a best guess: the deepest piece is the base, the rest are centered on it and lowered until they touch.
+- **Look and measure:** cut it open, X-ray, hole sizes, distances, weight.
+- **Save:** STL, 3MF with colors, STEP, a PDF shop drawing, a picture, or the project with its steps.
 
-It does not edit STL or other triangle files, change curved faces, combine two parts, or keep a list of past steps once a file is closed. It cannot open SolidWorks, Fusion or AutoCAD files; export those as STEP.
+Recent work is saved in the browser on that device only (up to 30 entries, about 200 MB).
 
-**Several files at once** are put together as a best guess: the deepest piece is the base, the rest are centered on it, tried both ways up and lowered until they touch. Files whose names differ only by a color count as one piece. It does not handle side-mounted or off-center parts.
-
-**Recent work** is saved in the browser on that device only (up to 30 entries, about 200 MB).
+## What it does not do
+Sketches have sizes and snapping, but no rules between lines such as "keep these equal". No lofts, sweeps, screw threads, moving assemblies, strength testing, or toolpaths for a CNC. It cannot open SolidWorks, Fusion or AutoCAD files; export those as STEP. Triangle files over 4,000 triangles cannot be made editable.
 
 ## What is where
-- `index.html` is the page and the viewer. `edit.js` is the Edit tab.
-- `edit/` is the CAD engine: `worker.js` holds the edits, `engine.js` and `engine.wasm` (23 MB, downloaded the first time a part is edited) are Open CASCADE, `replicad.js` is the library on top, `letters.ttf` is the lettering.
-- `step-reader.js` and `step-reader.wasm` read STEP, IGES and BREP files. The big one downloads the first time a STEP file is opened, then stays saved.
-- `lib/` is three.js, which draws the 3D. `fonts/` is Barlow. `sw.js` makes it work offline.
+- `index.html` page and styles. `viewer.js` the 3D stage, files, measuring, parts. `build.js` tools, drag handles, steps. `sketch.js` drawing. `say.js` plain words and recipes. `sheet.js` PDF and 3MF. `icons.js` icons.
+- `edit/worker.js` the steps and how each is made. `edit/engine.*` and `edit/replicad.js` the CAD engine (23 MB, downloaded once). `edit/letters.ttf` lettering.
+- `step-reader.*` reads STEP for viewing. `lib/` is three.js. `sw.js` keeps it working offline; change the name in it when fonts, icons or engines change.
 - Licenses are in `LICENSES.txt`.
 
 ## Test
-Serve this folder (`python -m http.server 8771`) and run `python tests/smoke.py` and `python tests/edit.py`. Needs Playwright with Chromium. This is not a physical iPhone test.
+Serve this folder (`python -m http.server 8771`) and run `python tests/smoke.py` and `python tests/build.py`. Needs Playwright with Chromium. This is not a physical iPhone test.

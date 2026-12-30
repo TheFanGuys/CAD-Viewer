@@ -12,7 +12,7 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('requestfailed',lambda r:errs.append('failed '+r.url) );pg.on('response',lambda r:errs.append(f'{r.status} {r.url}') if r.status>=400 else None)
     shot=lambda n,**k:OUT and pg.screenshot(path=f'{OUT}/{n}.png',**k)
     pg.goto(URL);pg.wait_for_function("window.cadTest&&document.querySelector('#fname').textContent.startsWith('Sample')");pg.wait_for_timeout(600);shot('cad')
-    pg.click('#tab-cut');pg.click('[data-a=x]');pg.wait_for_timeout(500);shot('cad-cut')
+    pg.click('#tab-look');pg.click('[data-a=x]');pg.wait_for_timeout(500);shot('cad-cut')
     def tap(x,y,z):
         pg.evaluate("([x,y,z])=>{const s=cadTest.state(),v=s.parts[0].mesh.position.clone().set(x,y,z).project(s.cam),e=document.getElementById('stage');return cadTest.tap((v.x+1)*e.clientWidth/2,(1-v.y)*e.clientHeight/2)}",[x,y,z]);pg.wait_for_timeout(200);return pg.inner_text('#mbig')
     for f in('plate-and-pin.step','plate.stl'):
@@ -24,8 +24,9 @@ with sync_playwright() as p:
     one=pg.evaluate(zs);pg.click('#over');two=pg.evaluate(zs);ok('turn over',two[2]==[-one[2][0],one[2][1],-one[2][2]] or all(abs(x-y)<.02 for x,y in zip(two[2],(-one[2][0],one[2][1],-one[2][2]))),(one,two))
     reopen=lambda:(pg.click('#demo') if pg.click('#tab-files') is None else 0,pg.set_input_files('#file',[]),pg.set_input_files('#file',os.path.join(HERE,'plate.stl')),pg.wait_for_function("document.querySelector('#fname').textContent==='plate.stl'&&document.querySelector('#msg').hidden"))
     reopen();ok('turn is remembered',pg.evaluate(zs)==two,(pg.evaluate(zs),two));pg.click('#over');reopen();ok('turning back is remembered',pg.evaluate(zs)==one)
-    pg.click('#tab-info');ok('size','80.00 mm' in pg.inner_text('#facts') and 'no gaps' in pg.inner_text('#facts'),pg.inner_text('#facts'));shot('cad-info')
-    with pg.expect_download() as d:pg.click('#stl')
+    pg.click('#tab-parts');ok('size','80.00 mm' in pg.inner_text('#facts') and 'no gaps' in pg.inner_text('#facts'),pg.inner_text('#facts'));shot('cad-info')
+    pg.click('#share')
+    with pg.expect_download() as d:pg.click('#card button:has-text("STL")')
     ok('saves an STL',os.path.getsize(d.value.path())==84+50*3064)
     # separate files saved on the same spot are put together, can go back, and stay in recent work as a group
     def block(w,h):
@@ -34,7 +35,7 @@ with sync_playwright() as p:
     low=lambda:pg.evaluate("cadTest.state().parts.map(p=>[p.name,+p.geo.boundingBox.min.z.toFixed(2)])");done=lambda:pg.wait_for_function("document.querySelector('#fname').textContent==='kit (2 files)'&&document.querySelector('#msg').hidden")
     pg.set_input_files('#file',[dict(name='kit-lid.stl',mimeType='model/stl',buffer=block(40,3)),dict(name='kit-body.stl',mimeType='model/stl',buffer=block(40,20))]);done()
     ok('puts files together',low()==[['kit-lid',20],['kit-body',0]],low());pg.click('#tab-parts');pg.click('#asm');pg.wait_for_timeout(500);ok('goes back to as saved',low()==[['kit-lid',0],['kit-body',0]],low())
-    pg.reload();pg.wait_for_function("window.cadTest");pg.click('#rlist span >> text="kit (2 files)"');done();shot('recent');ok('group reopens from recent work',sorted(low())==[['kit-body',0],['kit-lid',20]],low());ok('group is one line',pg.locator('#rlist span >> text=kit-lid').count()==0)
+    pg.reload();pg.wait_for_function("window.cadTest");pg.click('#tab-files');pg.click('#rlist span >> text="kit (2 files)"');done();shot('recent');ok('group reopens from recent work',sorted(low())==[['kit-body',0],['kit-lid',20]],low());ok('group is one line',pg.locator('#rlist span >> text=kit-lid').count()==0)
     # offline, after the saved copy is ready
     pg.goto(URL);pg.evaluate('navigator.serviceWorker.ready.then(()=>1)');pg.wait_for_timeout(1500);pg.reload();pg.wait_for_timeout(1500)
     step=lambda:(pg.set_input_files('#file',os.path.join(HERE,'plate-and-pin.step')),pg.wait_for_function("document.querySelector('#fname').textContent==='plate-and-pin.step'&&document.querySelector('#msg').hidden"))
