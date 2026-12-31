@@ -15,6 +15,7 @@ with sync_playwright() as p:
     def walk(name,most=400):
         last='';count=0;did=0;hand=pg.evaluate("0")
         for i in range(most):
+            if errs:return False,'the page hit an error: '+errs[0],did
             w=where()
             if not w['live']:break
             q=now()
@@ -50,6 +51,8 @@ with sync_playwright() as p:
             if i==0:ok('parts get their names',pg.evaluate("cadTest.state().parts.map(p=>p.name).join()").startswith('Floor,Passenger wall,Wheel well'),pg.evaluate("cadTest.state().parts.map(p=>p.name).join()"))
             if i==1:pg.click('#card button:has-text("Next: Garage and bed")');idle();ok('next stage opens',where()['live'] and where()['id']=='van-2',where());pg.click('#coach .dotsrow button');idle();learn();pg.click('.les:has-text("Transit camper")')
             else:pg.click('#cno');pg.wait_for_timeout(200)
+        pg.locator('#card .les:has-text("The empty van")').first.click();idle();pg.click('#coachdo');idle();pg.wait_for_timeout(400);pg.click('#dock [data-t=block]');idle();pg.wait_for_timeout(900);b=pg.evaluate("[...document.querySelectorAll('#marks .goal')].map(l=>[+l.getAttribute('x1'),+l.getAttribute('y1')])");lo=pg.evaluate("document.querySelector('#dockwrap').getBoundingClientRect().top");ok('the spot for the wall is on the screen',len(b)==12 and all(0<x<390 and 60<y<lo for x,y in b),b[:3])
+        pg.click('#coachwhy');ok('the numbers are explained','33.5' in pg.inner_text('.from') and pg.locator('#ask dt').count()==6);pg.click('.askx');pg.click('#cno');pg.click('#coach .dotsrow button');idle();learn();pg.click('.les:has-text("Transit camper")');pg.click('text=Just give me the whole van') if False else None;pg.locator('#card .les:has-text("Outside")').first.click();idle();[(pg.click('#coachdo'),idle(),pg.wait_for_timeout(250)) for _ in range(14)];pg.wait_for_timeout(900);pg.click('#cno');pg.wait_for_timeout(200)
         hand=pg.evaluate("cadTest.state().parts.reduce((t,p)=>t+p.vol,0)");pg.click('text=Just give me the whole van');idle();whole=pg.evaluate("cadTest.state().parts.reduce((t,p)=>t+p.vol,0)");ok('built by hand matches the plan',abs(hand-whole)<whole*1e-4,(hand,whole));shot('v-whole');pg.click('#tab-parts');pg.wait_for_timeout(200);shot('v-parts');pg.click('#tab-look');pg.click('#axes [data-a="y"]');pg.wait_for_timeout(500);shot('v-cut')
         learn() if pg.is_visible('#dock [data-t=learn]') else (pg.click('#tab-build'),learn());pg.click('.les:has-text("Transit camper")');pg.click('text=Change the van');idle();pg.wait_for_timeout(700);shot('v-numbers');pg.fill('#e-zentry','30');pg.wait_for_timeout(900);idle();pg.fill('#e-zentry','60');pg.wait_for_timeout(700);ok('numbers that cannot work are refused',pg.locator('#plango').is_disabled(),pg.inner_text('#plansay'));pg.fill('#e-zentry','28');pg.wait_for_timeout(700);idle();pg.click('#plango');pg.wait_for_timeout(200);pg.click('#cno') if False else None
         pg.click('.les:has-text("real cabinet")');idle();pg.wait_for_timeout(600);pg.click('#plango');idle();done,info,did=walk('vc');ok('plywood cabinet',done,info if not done else '');shot('vc-made');pg.click('#cno');pg.wait_for_timeout(200);pg.click('#cno');pg.click('#tab-parts');pg.click('#cutlist');pg.wait_for_timeout(300);shot('vc-cuts');print(pg.inner_text('.cuts').replace('\n',' '));ok('cut list',pg.locator('.cuts li').count()==8)

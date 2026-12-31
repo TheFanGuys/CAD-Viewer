@@ -96,7 +96,8 @@ function style(){
     p.caps?.forEach(c=>c.visible=!!cutAxis&&mode!=='xray'&&mode!=='wire');
   }
   cap.visible=!!cutAxis&&mode!=='xray'&&mode!=='wire';redraw()}
-function measureBox(){box.makeEmpty();for(const p of parts)box.union(p.geo.boundingBox);if(box.isEmpty())box.set(V(-40,-40,0),V(40,40,20));box.getCenter(center);far=radius=Math.max(box.getSize(V()).length()/2,.001)}
+let least=null; // while a lesson is on, the mat is sized for what is about to be built
+function measureBox(){box.makeEmpty();for(const p of parts)box.union(p.geo.boundingBox);if(box.isEmpty())box.set(V(-40,-40,0),V(40,40,20));if(least&&build.learn.live())box.union(least);box.getCenter(center);far=radius=Math.max(box.getSize(V()).length()/2,.001)}
 let far=100; // how far out anything on the stage reaches, previews included
 function explode(){const k=$('ex').value/100,us=pieces();for(const u of us)for(const p of u.parts)p.mesh.position.copy((us.length>1?u.box:p.geo.boundingBox).getCenter(V()).sub(center).multiplyScalar(k));root.updateMatrixWorld(true);clearMarks();setCut();redraw()}
 function shown(){const b=new T.Box3();root.updateMatrixWorld(true);for(const p of parts)if(p.show)b.union(p.geo.boundingBox.clone().translate(p.mesh.position));return b.isEmpty()?box.clone():b}
@@ -131,7 +132,7 @@ function stepFly(n){
 const views={Front:V(0,-1,0),Back:V(0,1,0),Left:V(-1,0,0),Right:V(1,0,0),Top:V(0,-.0008,1),Bottom:V(0,.0008,-1),Corner:V(.75,-1,.7)};
 let sizeWas='';
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const wide=matchMedia('(min-width:860px)').matches,sheet=!$('sheet').hidden;
-  const coach=$('coach');coach.style.top=$('top').offsetHeight+2+'px';inset.top=$('top').offsetHeight+(coach.hidden?0:coach.offsetHeight*.75);inset.bottom=wide&&sheet?$('dockwrap').offsetHeight+16:$('bottom').offsetHeight;inset.left=wide&&sheet?$('sheet').offsetWidth+24:0;
+  const coach=$('coach');coach.style.top=$('top').offsetHeight+2+'px';inset.top=$('top').offsetHeight+(coach.hidden?0:coach.offsetHeight*(document.body.classList.contains('lesson')?1:.75));inset.bottom=wide&&sheet?$('dockwrap').offsetHeight+16:$('bottom').offsetHeight;inset.left=wide&&sheet?$('sheet').offsetWidth+24:0;
   const key=[w,h].join();if(key!==sizeWas){sizeWas=key;renderer.setSize(w,h);persp.aspect=w/h;ortho.left=-w/h;ortho.right=w/h}
   const dx=-inset.left/2,dy=(inset.bottom-inset.top)/2;persp.setViewOffset(w,h,dx,dy,w,h);ortho.setViewOffset(w,h,dx,dy,w,h);redraw()}
 const sized=new ResizeObserver(resize);sized.observe(stage);sized.observe($('bottom'));
@@ -487,7 +488,7 @@ const at=v=>{const q=v.clone().project(cam);return[(q.x+1)*stage.clientWidth/2,(
 const rayAt=(x,y)=>{ray.near=cam===ortho?-1e9:0;ray.setFromCamera(new T.Vector2(x/stage.clientWidth*2-1,1-y/stage.clientHeight*2),cam);return ray.ray.clone()};
 const build=builder({T,V,$,say,toast,paint,stage,scene,extra,clearExtra,cast,readFace,syncBodies,redraw,remember,save,len,frac,fit,views,mat,icon,el,store,at,rayAt,snapshot,toSTL,picture,stem,setName,resize,topo,room,
   parts:()=>parts,cam:()=>cam,ctl,unit:()=>unit,tab:()=>tab,box:()=>box,radius:()=>radius,cell:()=>cell,hint:t=>$('hint').textContent=t,show,measured:()=>({lines:lines.length,picks:picks.length}),name:()=>fileName,bgInk:()=>bgs[bg][3],
-  pickFile:()=>choose(false),volume,fitTo:(dir,b)=>fit(dir,false,b),clearAll(){spinning=null;clearModel();cutAxis='';scaled=false;canScale=false;undoFit=null;turned.identity();measureBox();setCut()},
+  pickFile:()=>choose(false),volume,matFor(b){least=b?b.clone():null;measureBox();mat();redraw()},fitTo:(dir,b)=>fit(dir,false,b),clearAll(){spinning=null;clearModel();cutAxis='';scaled=false;canScale=false;undoFit=null;turned.identity();measureBox();setCut()},
   flat(on){if((cam===ortho)!==on)lens()},isFlat:()=>cam===ortho,
   pan(dx,dy,k,cx,cy){const h=stage.clientHeight,a=rayAt(cx,cy).origin;if(k!==1){ortho.zoom*=k;ortho.updateProjectionMatrix()}const b=rayAt(cx,cy).origin,m=a.sub(b),u=V().setFromMatrixColumn(ortho.matrixWorld,0),v=V().setFromMatrixColumn(ortho.matrixWorld,1),f=2/(h*ortho.zoom);m.addScaledVector(u,-dx*f).addScaledVector(v,dy*f);const n=V().setFromMatrixColumn(ortho.matrixWorld,2);m.addScaledVector(n,-m.dot(n));cam.position.add(m);ctl.target.add(m);redraw()},
   makeWorker:()=>new Worker('./edit/worker.js',{type:'module'})});

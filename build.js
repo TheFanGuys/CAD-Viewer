@@ -64,7 +64,7 @@ export function builder(app) {
     if (busy || sketch.live()) return; if (tool?.tap) return tool.tap(x, y); if (tool) return; if (panel) { panel = ''; draw(); return; }
     const hit = app.cast(x, y), p = hit?.part || holeAt(x, y)?.p; if (!p) { clearSel(); draw(); return; }
     if (!p.body) { if (files.has(p.doc)) { await work('Getting the parts ready…', ensure); if (!p.body) return; } else { clearSel(); sel = { type: 'dead', p }; draw(); return; } }
-    await work('Looking…', async () => { const o = holeAt(x, y); if (o) return pickFace({ part: o.p, faceIndex: o.p.faces[o.h.face][0], point: V3(o.h.c) }); const e = edgeNear(x, y); if (e && !(middle(x, y) < e.d)) return pickEdge(e.p, e.i); const h = app.cast(x, y); if (h?.part.body) await pickFace(h); }); }
+    await work('Looking…', async () => { const o = holeAt(x, y); if (o) return pickFace({ part: o.p, faceIndex: o.p.faces[o.h.face][0], point: V3(o.h.c) }); const e = edgeNear(x, y); if (e && !learn.aimed(x, y) && !(middle(x, y) < e.d)) return pickEdge(e.p, e.i); const h = app.cast(x, y); if (h?.part.body) await pickFace(h); }); }
   async function pickEdge(p, i) {
     const a = await call({ job: 'edge', id: p.body, edge: i }); if (sel?.type !== 'edges' || sel.p !== p) { clearSel(); sel = { type: 'edges', p, list: [] }; } const at = sel.list.findIndex(e => e.i === i); if (at >= 0) sel.list.splice(at, 1); else sel.list.push({ i, ref: a.ref, len: a.len }); if (!sel.list.length) clearSel(); }
   async function pickFace(h) {
