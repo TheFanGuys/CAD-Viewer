@@ -12,6 +12,8 @@ with sync_playwright() as p:
     now=lambda:pg.evaluate("(()=>{const p=cadTest.build.learn.now();return p&&{say:p.say,glow:p.glow,aim:p.aim,set:p.set,draw:!!p.draw,spot:p.spot,off:p.off,click:p.click,look:!!p.look}})()");where=lambda:pg.evaluate("cadTest.build.learn.where()")
     at=lambda v:pg.evaluate("v=>cadTest.at(cadTest.state().box.min.clone().set(...v))",v);unit=lambda:pg.inner_text('#unit')
     def show(v):return ('%.4f'%(v/25.4) if unit()=='in' else '%.3f'%v)
+    def lift(p):
+        s=pg.evaluate("cadTest.build.learn.plane()");n,x=s['n'],s['x'];y=[n[1]*x[2]-n[2]*x[1],n[2]*x[0]-n[0]*x[2],n[0]*x[1]-n[1]*x[0]];return [s['o'][i]+x[i]*p[0]+y[i]*p[1] for i in range(3)]
     def walk(name,most=400):
         last='';count=0;did=0;hand=pg.evaluate("0")
         for i in range(most):
@@ -24,7 +26,7 @@ with sync_playwright() as p:
             if count>3:shot('stuck-'+name);return False,q['say']+' '+str(w)+(pg.inner_text('#cerr') if pg.is_visible('#cerr') else '')+pg.evaluate("JSON.stringify([cadTest.build.tool()?.v,cadTest.build.steps().map(s=>s.op)])"),did
             if i<14:shot(f'{name}-{i:02d}')
             try:
-                if q['spot']:pg.mouse.click(*at([*q['spot'][:2],0]))if not (q['click'] and pg.locator(q['glow']).count()) else pg.click(q['click'])
+                if q['spot']:pg.mouse.click(*at(lift(q['spot'])))if not (q['click'] and pg.locator(q['glow']).count()) else pg.click(q['click'])
                 elif q['glow']=='#coachdo':did+=1;pg.click('#coachdo')
                 elif q['aim']:pg.mouse.click(*at(q['aim']))
                 elif q['off']:pg.mouse.click(20,600)
