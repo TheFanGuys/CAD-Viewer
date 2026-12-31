@@ -42,6 +42,18 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1000);return pg.is_visible('text=You built it'),str(where()),did
     learn=lambda:pg.click('#dock [data-t=learn]') if pg.locator('#dock [data-t=learn]').count() and pg.is_visible('#dock [data-t=learn]') else None
     pg.goto(URL);pg.wait_for_function('window.cadTest');pg.wait_for_timeout(500);names=pg.evaluate("cadTest.build.learn.projects.map(p=>p.title)")
+    if ONLY=='van':
+        learn();pg.click('.les:has-text("Transit camper")');pg.wait_for_timeout(300);shot('v-home');stages=pg.evaluate("cadTest.build.learn.stages.map(s=>s[0])")
+        for i,t in enumerate(stages):
+            pg.locator(f'#card .les:has-text("{t}")').first.click();idle();done,info,did=walk(f'v{i}');ok('van: '+t,done,f'{pg.evaluate("cadTest.build.steps().length")} steps, {did} done for them. '+(info if not done else ''));shot(f'v{i}-made')
+            if not done:pg.reload();pg.wait_for_function('window.cadTest');pg.wait_for_timeout(500);learn();pg.click('.les:has-text("Transit camper")');continue
+            if i==0:ok('parts get their names',pg.evaluate("cadTest.state().parts.map(p=>p.name).join()").startswith('Floor,Passenger wall,Wheel well'),pg.evaluate("cadTest.state().parts.map(p=>p.name).join()"))
+            if i==1:pg.click('#card button:has-text("Next: Garage and bed")');idle();ok('next stage opens',where()['live'] and where()['id']=='van-2',where());pg.click('#coach .dotsrow button');idle();learn();pg.click('.les:has-text("Transit camper")')
+            else:pg.click('#cno');pg.wait_for_timeout(200)
+        hand=pg.evaluate("cadTest.state().parts.reduce((t,p)=>t+p.vol,0)");pg.click('text=Just give me the whole van');idle();whole=pg.evaluate("cadTest.state().parts.reduce((t,p)=>t+p.vol,0)");ok('built by hand matches the plan',abs(hand-whole)<whole*1e-4,(hand,whole));shot('v-whole');pg.click('#tab-parts');pg.wait_for_timeout(200);shot('v-parts');pg.click('#tab-look');pg.click('#axes [data-a="y"]');pg.wait_for_timeout(500);shot('v-cut')
+        learn() if pg.is_visible('#dock [data-t=learn]') else (pg.click('#tab-build'),learn());pg.click('.les:has-text("Transit camper")');pg.click('text=Change the van');idle();pg.wait_for_timeout(700);shot('v-numbers');pg.fill('#e-zentry','30');pg.wait_for_timeout(900);idle();pg.fill('#e-zentry','60');pg.wait_for_timeout(700);ok('numbers that cannot work are refused',pg.locator('#plango').is_disabled(),pg.inner_text('#plansay'));pg.fill('#e-zentry','28');pg.wait_for_timeout(700);idle();pg.click('#plango');pg.wait_for_timeout(200);pg.click('#cno') if False else None
+        pg.click('.les:has-text("real cabinet")');idle();pg.wait_for_timeout(600);pg.click('#plango');idle();done,info,did=walk('vc');ok('plywood cabinet',done,info if not done else '');shot('vc-made');pg.click('#cno');pg.wait_for_timeout(200);pg.click('#cno');pg.click('#tab-parts');pg.click('#cutlist');pg.wait_for_timeout(300);shot('vc-cuts');print(pg.inner_text('.cuts').replace('\n',' '));ok('cut list',pg.locator('.cuts li').count()==8)
+        ok('no page errors',not errs,errs[:4]);print('\n%d failed'%len(bad));sys.exit(bool(bad))
     if not FILE:
         for n,t in enumerate(names):
             if ONLY and ONLY not in t:continue

@@ -104,7 +104,7 @@ function setCut(){
   $('cutc').hidden=!cutAxis;for(const b of $('axes').children)b.classList.toggle('on',b.dataset.a===cutAxis);
   if(cutAxis){const b=shown(),t=$('cpos').value/1000,lo=b.min[cutAxis],hi=b.max[cutAxis],at=lo+(hi-lo)*Math.min(.9995,Math.max(.0005,t)),s=cutFlip?1:-1;
     plane.normal.set(0,0,0);plane.normal[cutAxis]=s;plane.constant=-s*at;
-    $('cval').textContent=len(at-lo)+' in from the edge';
+    $('cval').textContent=len(at-lo)+' from the edge';
     const size=radius*6;cap.scale.setScalar(size);hatch.repeat.setScalar(120);cap.position.copy(b.getCenter(V()));cap.position[cutAxis]=at;cap.quaternion.setFromUnitVectors(V(0,0,1),plane.normal)}
   style()}
 
@@ -415,7 +415,7 @@ function listParts(){
     o.className='s';o.textContent='Only';o.setAttribute('aria-label','Show only '+p.name);o.onclick=()=>{parts.forEach(q=>q.show=q===p);after();fit()};li.append(i,n,s,o);return li}))}
 function after(){clearMarks();listParts();setCut();facts()}
 function pickPart(p){for(const q of parts){const on=q===p;q.li?.classList.toggle('pick',on);q.mesh.material.emissive.setHex(on?0x5a3a00:0)}p?.li?.scrollIntoView({block:'nearest'});$('hint').textContent=p&&tab==='parts'?p.name:'';redraw()}
-const mats={'PLA plastic':1.24,'PETG plastic':1.27,'ABS plastic':1.04,'ASA plastic':1.07,'Aluminum':2.7,'Steel':7.85,'Stainless steel':8,'Brass':8.5,'Copper':8.96};
+const mats={'Birch plywood':.68,'PLA plastic':1.24,'PETG plastic':1.27,'ABS plastic':1.04,'ASA plastic':1.07,'Aluminum':2.7,'Steel':7.85,'Stainless steel':8,'Brass':8.5,'Copper':8.96};
 $('mat').append(...Object.keys(mats).map(k=>new Option(k)));$('mat').value=store.get('mat','PLA plastic');if(!$('mat').value)$('mat').selectedIndex=0;
 function volume(p){if(p.vol!==undefined)return p.vol;let v=0;const o=p.geo.boundingBox.min;for(let t=0;t<p.tris;t++){const[a,b,c]=triIdx(p,t).map(i=>vert(p,i).sub(o));v+=a.dot(b.cross(c))/6}return p.vol=Math.abs(v)}
 function facts(){
@@ -487,7 +487,7 @@ const at=v=>{const q=v.clone().project(cam);return[(q.x+1)*stage.clientWidth/2,(
 const rayAt=(x,y)=>{ray.near=cam===ortho?-1e9:0;ray.setFromCamera(new T.Vector2(x/stage.clientWidth*2-1,1-y/stage.clientHeight*2),cam);return ray.ray.clone()};
 const build=builder({T,V,$,say,toast,paint,stage,scene,extra,clearExtra,cast,readFace,syncBodies,redraw,remember,save,len,frac,fit,views,mat,icon,el,store,at,rayAt,snapshot,toSTL,picture,stem,setName,resize,topo,room,
   parts:()=>parts,cam:()=>cam,ctl,unit:()=>unit,tab:()=>tab,box:()=>box,radius:()=>radius,cell:()=>cell,hint:t=>$('hint').textContent=t,show,measured:()=>({lines:lines.length,picks:picks.length}),name:()=>fileName,bgInk:()=>bgs[bg][3],
-  pickFile:()=>choose(false),fitTo:(dir,b)=>fit(dir,false,b),clearAll(){spinning=null;clearModel();cutAxis='';scaled=false;canScale=false;undoFit=null;turned.identity();measureBox();setCut()},
+  pickFile:()=>choose(false),volume,fitTo:(dir,b)=>fit(dir,false,b),clearAll(){spinning=null;clearModel();cutAxis='';scaled=false;canScale=false;undoFit=null;turned.identity();measureBox();setCut()},
   flat(on){if((cam===ortho)!==on)lens()},isFlat:()=>cam===ortho,
   pan(dx,dy,k,cx,cy){const h=stage.clientHeight,a=rayAt(cx,cy).origin;if(k!==1){ortho.zoom*=k;ortho.updateProjectionMatrix()}const b=rayAt(cx,cy).origin,m=a.sub(b),u=V().setFromMatrixColumn(ortho.matrixWorld,0),v=V().setFromMatrixColumn(ortho.matrixWorld,1),f=2/(h*ortho.zoom);m.addScaledVector(u,-dx*f).addScaledVector(v,dy*f);const n=V().setFromMatrixColumn(ortho.matrixWorld,2);m.addScaledVector(n,-m.dot(n));cam.position.add(m);ctl.target.add(m);redraw()},
   makeWorker:()=>new Worker('./edit/worker.js',{type:'module'})});

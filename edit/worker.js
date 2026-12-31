@@ -180,7 +180,7 @@ const body = (m, id) => m.get(id) || stop('The part this step used is gone.');
 const COPIES = { x: [[-1, 1]], y: [[1, -1]], four: [[-1, 1], [1, -1], [-1, -1]] };
 function put(m, st, solid, q) { // a new solid: on its own, joined on, or cut away
   if (COPIES[q.copies]) { // the same thing again on the other side of 0, 0
-    const [x, y] = q.at || [0, 0], { copies, ...one } = q; [[1, 1], ...COPIES[copies]].forEach(([a, b], i) => put(m, { ...st, id: st.id + (i ? '-' + i : '') }, solid.clone().translate([x * (a - 1), y * (b - 1), 0]), one)); return; }
+    let [x, y] = q.at || [0, 0]; const { copies, ...one } = q; if (q.op === 'cylinder' && q.axis === 'x') x += q.h / 2; if (q.op === 'cylinder' && q.axis === 'y') y += q.h / 2; [[1, 1], ...COPIES[copies]].forEach(([a, b], i) => put(m, { ...st, id: st.id + (i ? '-' + i : '') }, solid.clone().translate([x * (a - 1), y * (b - 1), 0]), one)); return; }
   if (q.mode === 'add' || q.mode === 'cut') {
     let hit = q.b ? [q.b] : [...m.keys()]; if (q.mode === 'cut' && !q.b) hit = hit.filter(id => { const a = boundsOf(m.get(id)), b = boxOf(solid); return a[0].every((v, i) => v < b[1][i] && b[0][i] < a[1][i]); });
     if (q.mode === 'add') hit = hit.slice(-1); if (!hit.length) { if (q.mode === 'add') { m.set(st.id, solid); return; } stop('There is nothing there to cut.'); }
@@ -300,7 +300,7 @@ function holesOf(s) { // where the holes are, so a tap over a small opening find
 const seenBy = { page: new Map() };
 function report(s, quick) { // only shapes the page has not got yet are sent
   const m = last(s), had = seenBy.page, bodies = [...m].map(([id, sh]) => { const mesh = had.get(id) === sh ? null : meshOf(id, sh, quick); return { id, ...look(s, id), mesh }; });
-  seenBy.page = new Map(quick ? [...m].map(([id, sh]) => [id, had.get(id) === sh || memo.get(sh)?.mesh ? sh : null]) : m); return { bodies, steps: s.steps.map(st => ({ ...st, title: TITLE[st.op] })), undo: past.length, redo: next.length };
+  seenBy.page = new Map(quick ? [...m].map(([id, sh]) => [id, had.get(id) === sh || memo.get(sh)?.mesh ? sh : null]) : m); return { bodies, steps: s.steps.map(st => ({ ...st, title: (st.op !== 'import' && st.name) || TITLE[st.op] })), undo: past.length, redo: next.length };
 }
 const PALETTE = ['#f1f4ff', '#ff8a3d', '#5cc4ff', '#ffd84d', '#57d6a0', '#ff7a90', '#b59bff'];
 const look = (s, id) => { const w = s.looks[id] || {}, st = s.steps.find(q => id === q.id || id.startsWith(q.id + '-')), f = files.find(f => f.key === id); return { name: w.name || f?.name || (st ? `${st.name || st.as || TITLE[st.op]}` : 'Part'), color: w.color || f?.color || PALETTE[(parseInt(String(id).slice(1)) || 0) % PALETTE.length] }; };
@@ -330,7 +330,7 @@ const jobs = {
   settle() { return report(now); },                 // drop a preview
   do(q) { const s = tried?.key === JSON.stringify([q.step, q.index]) ? tried.state : plan(q); commit(s); return report(now); },
   run(q) { // several steps at once, as one undo
-    let s = q.fresh ? { steps: [], snaps: [], looks: {} } : now; const known = linker(); q.steps.forEach((st, i) => { st = known({ ...st, id: 'b' + serial + (i ? '.' + i : '') }); try { s = replay([...s.steps, st], s.steps.length, s); } catch (e) { stop(`Step ${i + 1}, ${TITLE[st.op] || st.op}: ${e.message}`); } }); if (q.tint) for (const id of last(s).keys()) if (!last(now).has(id)) s.looks = { ...s.looks, [id]: { color: q.tint } }; commit(s); return report(now); },
+    let s = q.fresh ? { steps: [], snaps: [], looks: {} } : now; const known = linker(); q.steps.forEach((st, i) => { st = known({ ...st, id: 'b' + serial + (i ? '.' + i : '') }); const had = new Set(last(s).keys()); try { s = replay([...s.steps, st], s.steps.length, s); } catch (e) { stop(`Step ${i + 1}, ${TITLE[st.op] || st.op}: ${e.message}`); } if (st.name && st.color) for (const id of last(s).keys()) if (!had.has(id)) s.looks = { ...s.looks, [id]: { name: st.name, color: st.color } }; }); if (q.tint) for (const id of last(s).keys()) if (!last(now).has(id)) s.looks = { ...s.looks, [id]: { color: q.tint } }; commit(s); return report(now); },
   // Try a list of steps on its own, off to the side, and say how the part looks after each one. Steps marked soft may be left out.
   trial(q) {
     let m = new Map(), n = 0; const known = linker(), out = [], total = v => [...v.values()].reduce((t, s) => t + volume(s), 0); q.steps.forEach((raw, i) => { const st = known({ ...raw, id: 'w' + i }); let face = null, spots;
@@ -339,7 +339,7 @@ const jobs = {
       const all = [...m.values()], b = all.map(boundsOf); out.push({ i, face, at: spots, bodies: all.length, box: [[0, 1, 2].map(k => Math.min(...b.map(v => v[0][k]))), [0, 1, 2].map(k => Math.max(...b.map(v => v[1][k])))], sig: all.map(s => meshOf(0, s).sig).reduce((t, v) => t.map((x, k) => x + v[k])) }); });
     const pos = []; for (const s of m.values()) { const { pos: p, idx } = meshOf(0, s); for (const j of idx) pos.push(p[j * 3], p[j * 3 + 1], p[j * 3 + 2]); } return { steps: out, failed: n, pos: Float32Array.from(pos) }; },
   drop(q) { const list = now.steps.filter((_, i) => i !== q.index); commit(replay(list, q.index, now)); return report(now); },
-  dress(q) { commit({ ...now, looks: { ...now.looks, [q.id]: { ...now.looks[q.id], ...q.look } } }); return report(now); },
+  dress(q) { const looks = { ...now.looks }; for (const id of q.ids || [q.id]) looks[id] = { ...looks[id], ...q.look }; commit({ ...now, looks }); return report(now); },
   undo() { if (past.length) { next.push(now); now = past.pop(); } return report(now); },
   redo() { if (next.length) { past.push(now); now = next.pop(); } return report(now); },
   about(q) { // what was tapped, in exact numbers
