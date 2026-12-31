@@ -8,7 +8,7 @@ def ok(name,v,info=''):
     print(('PASS ' if v else 'FAIL ')+name,info if not v else '');v or bad.append(name)
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
-    c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,is_mobile=True,accept_downloads=True);pg=c.new_page();pg.set_default_timeout(30000);errs=[]
+    c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,is_mobile=True,accept_downloads=True);pg=c.new_page();pg.add_init_script("const mm=matchMedia.bind(window);window.matchMedia=q=>/coarse/.test(q)?{matches:false}:mm(q)");pg.set_default_timeout(30000);errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('requestfailed',lambda r:errs.append('failed '+r.url) );pg.on('response',lambda r:errs.append(f'{r.status} {r.url}') if r.status>=400 else None)
     shot=lambda n,**k:OUT and pg.screenshot(path=f'{OUT}/{n}.png',**k)
     pg.goto(URL);pg.wait_for_function("window.cadTest&&document.querySelector('#fname').textContent.startsWith('Sample')");pg.wait_for_timeout(600);shot('cad')

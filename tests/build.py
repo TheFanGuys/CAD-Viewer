@@ -9,7 +9,7 @@ def ok(name,v,info=''):
 near=lambda a,b,e=.05:a is not None and abs(a-b)<e
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
-    c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,accept_downloads=True,permissions=['clipboard-read','clipboard-write']);pg=c.new_page();pg.set_default_timeout(20000);errs=[]
+    c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,accept_downloads=True,permissions=['clipboard-read','clipboard-write']);pg=c.new_page();pg.add_init_script("const mm=matchMedia.bind(window);window.matchMedia=q=>/coarse/.test(q)?{matches:false}:mm(q)");pg.set_default_timeout(20000);errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e.stack)[:400]));pg.on('console',lambda m:errs.append(m.text) if m.type=='error' else None)
     shot=lambda n:OUT and pg.screenshot(path=f'{OUT}/{n}.png')
     idle=lambda:(pg.wait_for_timeout(90),pg.wait_for_function("!cadTest.build.busy()&&(document.querySelector('#msg').hidden||!document.querySelector('#msgx').hidden)",timeout=60000),pg.wait_for_timeout(60))

@@ -5,7 +5,7 @@ A=sys.argv+['','','',''];URL=A[1] or 'http://localhost:8771/';OUT=A[2];ONLY=A[3]
 def ok(name,v,info=''):
     print(('PASS ' if v else 'FAIL ')+name,info,flush=True);v or bad.append(name)
 with sync_playwright() as p:
-    b=p.chromium.launch(args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,accept_downloads=True);pg=c.new_page();pg.set_default_timeout(9000);errs=[]
+    b=p.chromium.launch(args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,accept_downloads=True);pg=c.new_page();pg.add_init_script("const mm=matchMedia.bind(window);window.matchMedia=q=>/coarse/.test(q)?{matches:false}:mm(q)");pg.set_default_timeout(9000);errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e.stack)[:500]));pg.on('console',lambda m:errs.append(m.text[:300]) if m.type=='error' else None)
     shot=lambda n:OUT and pg.screenshot(path=f'{OUT}/{n}.png')
     idle=lambda t=90000:(pg.wait_for_timeout(130),pg.wait_for_function("!cadTest.build.busy()&&!cadTest.build.learn.where().pending&&(document.querySelector('#msg').hidden||!document.querySelector('#msgx').hidden)",timeout=t),pg.wait_for_timeout(110))
